@@ -13,6 +13,7 @@ test("server-renders the ClearCheck product home page",async()=>{
   const response=await render();
   assert.equal(response.status,200);
   assert.match(response.headers.get("content-type")??"",/^text\/html\b/i);
+  assert.equal(response.headers.get("cache-control"),"private, no-store");
   const html=await response.text();
   assert.match(html,/<title>ClearCheck — Sanctions &amp; Public-Record Screening<\/title>/i);
   assert.match(html,/Sanctions screening[\s\S]*across EU, UN and Malta sources/);

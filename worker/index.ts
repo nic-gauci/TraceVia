@@ -40,7 +40,16 @@ const worker = {
       }, allowedWidths);
     }
 
-    return handler.fetch(request, env, ctx);
+    const response = await handler.fetch(request, env, ctx);
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!contentType.startsWith("text/html") && !contentType.startsWith("text/x-component")) {
+      return response;
+    }
+
+    // Documents and navigation payloads point to assets from the current deployment.
+    const uncached = new Response(response.body, response);
+    uncached.headers.set("Cache-Control", "private, no-store");
+    return uncached;
   },
 };
 
