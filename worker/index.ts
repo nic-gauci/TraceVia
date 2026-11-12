@@ -29,6 +29,10 @@ const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname.startsWith("/assets/")) {
+      return env.ASSETS.fetch(request);
+    }
+
     if (url.pathname === "/_vinext/image") {
       const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
       return handleImageOptimization(request, {
@@ -46,8 +50,12 @@ const worker = {
       return response;
     }
 
-    // Documents and navigation payloads point to assets from the current deployment.
-    const uncached = new Response(response.body, response);
+    // Finish rendering the document in the Worker before returning it to the host.
+    // Navigation payloads can continue streaming.
+    const body = contentType.startsWith("text/html") && request.method !== "HEAD"
+      ? await response.arrayBuffer()
+      : response.body;
+    const uncached = new Response(body, response);
     uncached.headers.set("Cache-Control", "private, no-store");
     return uncached;
   },
