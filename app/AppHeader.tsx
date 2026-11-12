@@ -27,7 +27,13 @@ export default function AppHeader({
   const [menuOpen,setMenuOpen]=useState(false);
 
   useEffect(()=>{
-    const supabase=getSupabaseBrowserClient();
+    let supabase;
+    try {
+      supabase=getSupabaseBrowserClient();
+    } catch {
+      setAuthReady(true);
+      return;
+    }
     let active=true;
     supabase.auth.getUser().then(({data})=>{if(active){setSignedIn(Boolean(data.user));setAuthReady(true)}});
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{setSignedIn(Boolean(session?.user));setAuthReady(true)});

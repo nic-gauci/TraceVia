@@ -42,3 +42,7 @@ Set `BRAVE_SEARCH_API_KEY` and `ENABLE_ADVERSE_MEDIA=true` in `.env.local` and r
 ### Hosted adverse-media search
 
 In the site's runtime environment, add `BRAVE_SEARCH_API_KEY` as a secret and set `ENABLE_ADVERSE_MEDIA=true`. Deploy a version containing `/api/screen/adverse-media` after saving both entries. With the hosted site signed in, open a synthetic screening you created and check **Adverse media** for web results or an explicit no-results message. The manual links are available if the search provider is unavailable.
+
+### Building for Sites hosting
+
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the build environment before running `npm run build`. The browser bundle uses those public values at build time. The Worker also uses the hosted runtime settings. Keep the Supabase secret key and other provider secrets in the runtime settings.
