@@ -229,7 +229,7 @@ export default function AccountPage(){
     const {data:{session}}=await getSupabaseBrowserClient().auth.getSession();
     const response=await fetch("/api/billing/checkout",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session?.access_token||""}`},body:JSON.stringify({planId})});
     const payload=await response.json();
-    if(!response.ok)setError(payload.error||"Billing could not be opened.");else window.location.assign(payload.url);
+    if(!response.ok)setError(`${payload.error||"Billing could not be opened."}${payload.incidentId?` Reference ${payload.incidentId}`:""}`);else window.location.assign(payload.url);
     setBusy("");
   }
 
