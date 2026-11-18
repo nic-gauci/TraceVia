@@ -4,6 +4,48 @@ Audited the local preview on the `codex/signed-in-workspace` branch. The public 
 
 The audit inspected existing records and opened forms without saving. New screening submissions, actual email delivery, PDF downloads, document uploads, Stripe payments, and changes to settings or roles still need end-to-end verification. No product fixes were made as part of this audit.
 
+## Local review — 18 November 2026
+
+Work is on `codex/local-review-20261118`. This pass covered local application code and browser behaviour.
+
+### Fixed
+
+- The homepage pricing section fits a 390-pixel viewport without horizontal scrolling.
+- Mobile navigation closes after selecting a link and on Escape. Escape returns focus to the menu button.
+- The keyboard skip link focuses the page heading. Public login and signup each have a main heading in desktop and mobile layouts.
+- Light-mode pricing titles are visible. Homepage descriptions and small labels have stronger contrast and readable type. Dark-mode recovery and source links have stronger contrast.
+- Primary settings buttons use the requested light-brown accent in both themes.
+- The appearance toggle waits for its saved state before accepting input and continues to work when browser storage is unavailable.
+- Checkout, the billing portal and report downloads recover from failed requests and release their loading state. Checkout errors show the support reference.
+- Purchase confirmation offers a safe retry on connection failures and limits how long the page waits for a response.
+- Account loading distinguishes failed membership/organisation requests from a genuinely missing organisation.
+- Saved screening timestamps have a readable fallback for invalid older values.
+- Review queues use the browser’s local calendar date, including the hours where the local date differs from UTC.
+- Client tools have consistent page-title capitalisation and a fallback for an unknown view.
+- Missing pages provide navigation back to ClearCheck. Rendering errors provide a retry and a homepage link.
+- PDF wrapping measures text using the font and size used to draw it. Lengthy match evidence continues inside page margins across additional pages. Reports with no recorded web queries explain that state.
+
+### Verified
+
+- All 46 automated application tests pass. The added regressions cover old timestamps, local dates on both sides of UTC midnight, and PDF text bounds with lengthy evidence.
+- Browser checks covered homepage, login, signup, sample modes, privacy, terms, security, sources, cookies, email confirmation, recovery, checkout-return and missing-page states.
+- Public-page checks covered 1280-pixel desktop and 390-pixel mobile layouts. The text-contrast pass inspected solid-background text in both themes.
+- Mobile menu selection and Escape, keyboard skipping, password visibility and reset-on-reload were exercised in the browser.
+- The signed-in pass opened the local dashboard, saved match result, review editor, client directory, unsaved new-client form and account settings.
+- The actual sample PDF downloaded, and both rendered pages were visually checked. The fixed wrapping also passed the page-margin regression.
+- Unauthenticated local checkout, confirmation, report, screening and adverse-media endpoints returned 401.
+- Earlier in this session, Stripe Sandbox success, cancellation, decline and repeated confirmation were checked locally. The balance rose from 187 to 188 for one successful test purchase and stayed at 188 after the decline.
+
+### Remaining verification and dependencies
+
+- The local source-health screen reports overdue EU refresh confirmations. Its displayed successful EU downloads are dated 12 November. The hosted scheduler, source credentials and alert delivery need their own operational follow-up.
+- A global TypeScript check still reports the existing Cloudflare and Deno runtime declarations outside the application build. The application build and test suite pass.
+- A second test organisation, role-specific accounts, client approval and evidence upload/download need an isolated fixture for write-based testing. This pass inspected the available forms and existing records.
+- Actual confirmation and recovery email delivery require a test inbox.
+- Live billing and publication still require the seller details, approved prices, tax/refund setup and the remaining launch items in `docs/launch-gates.md`.
+
+The earlier findings and implementation notes follow for traceability.
+
 ## First implementation pass
 
 - Incomplete zero-match wording now qualifies which sources were checked and names unavailable sources in the result and PDF. History qualifies its zero count. Verified the original incomplete result in Safari.

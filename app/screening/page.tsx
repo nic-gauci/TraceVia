@@ -9,7 +9,7 @@ import { getSupabaseBrowserClient } from "../lib/supabase";
 import { downloadScreeningReport } from "../lib/report";
 import { useSourceHealth } from "../lib/use-source-health";
 import { matchedEvidenceHref } from "../lib/evidence-link";
-import type { SavedScreening } from "../lib/screening";
+import { formatScreeningTimestamp, type SavedScreening } from "../lib/screening";
 import type { Client } from "../lib/clients";
 import type { AdverseMediaResult } from "../lib/adverse-media";
 
@@ -226,7 +226,7 @@ export default function ScreeningPage(){
 
   if(!searched)return <WorkspaceShell section="screening" role={role}>
     <main className="screeningWorkArea">
-      <header className="softwarePageTitle"><h1>New screening</h1><p>Check a person or business against EU and UN sanctions lists and Malta court orders.</p></header>
+      <header className="softwarePageTitle"><h1 id="main-content" tabIndex={-1}>New screening</h1><p>Check a person or business against EU and UN sanctions lists and Malta court orders.</p></header>
     {sourceHealth==="degraded"&&<p className="searchError" role="status">
       {unavailableSources.length?`Unavailable: ${unavailableSources.join(", ")}. A screening may be incomplete.`:"Source status could not be verified. Check coverage before relying on the result."}
     </p>}
@@ -254,7 +254,7 @@ export default function ScreeningPage(){
   return <WorkspaceShell section="screening" role={role}><main className="reportPage">
     <section className={`resultHero ${resultState}`}>
       <div className="resultHeroInner">
-        <div className="resultIdentity"><div className="resultStateLine"><span className="resultEyebrow">SCREENING RESULT</span><span className="resultStateBadge"><i/>{resultTitle}</span></div><h1>{screened}</h1><div className="resultMeta"><span>{caseRef}</span><span>{screenedType==="person"?"Person":"Business or organisation"}</span><span>Checked {new Date(checkedAt).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span></div></div>
+        <div className="resultIdentity"><div className="resultStateLine"><span className="resultEyebrow">SCREENING RESULT</span><span className="resultStateBadge"><i/>{resultTitle}</span></div><h1 id="main-content" tabIndex={-1}>{screened}</h1><div className="resultMeta"><span>{caseRef}</span><span>{screenedType==="person"?"Person":"Business or organisation"}</span><span>Checked {new Date(checkedAt).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span></div></div>
         <div className="resultActionArea"><div className="resultActions"><button className="anotherScreening" onClick={startAnotherScreening}>Run another screening</button><button className="export" disabled={reportLoading} onClick={exportReport}>{reportLoading?"Preparing PDF…":"Download PDF"} <span>↓</span></button></div>{reportError&&<div className="reportActionError" role="alert">{reportError}</div>}</div>
         <div className="resultMetrics"><article><small>OFFICIAL SOURCES</small><strong>{completed}<span>/{officialSourceTotal}</span></strong><p>{incomplete?"Coverage is incomplete":"All required sources checked"}</p></article><article><small>POTENTIAL MATCHES</small><strong>{results.length}</strong><p>{results.length?"Manual comparison required":noMatches}</p></article><article><small>NEXT STEP</small><strong className="wordMetric">{incomplete?"Retry":results.length?"Review":"Web review"}</strong><p>{incomplete?"Complete every official source":results.length?"Compare identity details":"Complete adverse-media checks"}</p></article></div>
       </div>
@@ -275,7 +275,7 @@ export default function ScreeningPage(){
         </div>
       </section>}
 
-      <section className="resultSection sourceSection"><div className="resultSectionHead"><div><span className="panelKicker">SOURCE COVERAGE</span><h2>What was checked</h2></div><p>Each source keeps its own status, full checked time and dataset reference.</p></div><div className="sourceReport">{sources.map(s=>{const hasPotentialMatch=s.status==="complete"&&s.count>0;return <article className={`${s.status}${hasPotentialMatch?" potential":""}`} key={s.key}><div className="sourceCardTop"><span className={`sourceBadge ${s.key.toLowerCase()}`}>{s.key}</span><span className="sourceStatus"><i/>{hasPotentialMatch?`Potential match${s.count===1?"":"es"}`:s.status==="complete"?"Checked":s.status==="review"?"Manual review":"Unavailable"}</span></div><h3>{s.name}</h3><p>{s.status==="complete"?`${s.count} potential match${s.count===1?"":"es"}`:s.message||"Could not be checked"}</p><dl><div><dt>Checked</dt><dd>{new Date(s.checkedAt).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"medium"})}</dd></div>{s.lastUpdated&&<div><dt>Source updated</dt><dd>{new Date(s.lastUpdated).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"medium"})}</dd></div>}{s.version&&<div><dt>Dataset reference</dt><dd title={s.version}>{s.version}</dd></div>}</dl></article>})}</div></section>
+      <section className="resultSection sourceSection"><div className="resultSectionHead"><div><span className="panelKicker">SOURCE COVERAGE</span><h2>What was checked</h2></div><p>Each source keeps its own status, full checked time and dataset reference.</p></div><div className="sourceReport">{sources.map(s=>{const hasPotentialMatch=s.status==="complete"&&s.count>0;return <article className={`${s.status}${hasPotentialMatch?" potential":""}`} key={s.key}><div className="sourceCardTop"><span className={`sourceBadge ${s.key.toLowerCase()}`}>{s.key}</span><span className="sourceStatus"><i/>{hasPotentialMatch?`Potential match${s.count===1?"":"es"}`:s.status==="complete"?"Checked":s.status==="review"?"Manual review":"Unavailable"}</span></div><h3>{s.name}</h3><p>{s.status==="complete"?`${s.count} potential match${s.count===1?"":"es"}`:s.message||"Could not be checked"}</p><dl><div><dt>Checked</dt><dd>{formatScreeningTimestamp(s.checkedAt)}</dd></div>{s.lastUpdated&&<div><dt>Source updated</dt><dd>{formatScreeningTimestamp(s.lastUpdated)}</dd></div>}{s.version&&<div><dt>Dataset reference</dt><dd title={s.version}>{s.version}</dd></div>}</dl></article>})}</div></section>
 
       <section className="resultSection findingsSection">
         {results.length>0?<details className="findingsDisclosure" key={screeningId}>

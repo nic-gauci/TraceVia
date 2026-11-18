@@ -53,7 +53,7 @@ export default function ChangePassword(){
 
   return <WorkspaceShell section="settings">
     <main className="resetCard">
-      <h1>Change your password</h1>
+      <h1 id="main-content" tabIndex={-1}>Change your password</h1>
       <p>{passwordRequirements}</p>
       <form className="authForm" onSubmit={submit}>
         <label>Current password<input name="current" type="password" autoComplete="current-password" required/></label>

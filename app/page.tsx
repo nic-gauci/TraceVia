@@ -39,7 +39,7 @@ export default function Home(){
         <div className="heroGlow heroGlowOne"/><div className="heroGlow heroGlowTwo"/>
         <div className="kycHeroInner">
           <div className="heroCopy">
-            <h1>Sanctions screening<br/><em>across EU, UN and Malta sources.</em></h1>
+            <h1 id="main-content" tabIndex={-1}>Sanctions screening<br/><em>across EU, UN and Malta sources.</em></h1>
             <p>Check a person or business against EU and UN sanctions lists and Malta court orders in one search. See which sources completed, open the official evidence and record your review.</p>
             <div className="heroBenefits"><a className="headerCta" href="/sample">View a sample screening</a></div>
             <div className="heroProof"><span>Built for</span><strong>Financial services</strong><strong>Legal teams</strong><strong>Real estate</strong><strong>Gaming</strong></div>

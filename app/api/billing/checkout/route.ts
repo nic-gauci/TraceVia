@@ -6,6 +6,7 @@ import { logServerError } from "../../../lib/server-log";
 export const dynamic="force-dynamic";
 
 export async function POST(request:NextRequest){
+  let stage="authentication";
   try{
     const token=getBearerToken(request);if(!token)return NextResponse.json({error:"Log in to continue."},{status:401});
     const supabase=getSupabaseForToken(token),admin=getSupabaseAdmin();
@@ -16,8 +17,11 @@ export async function POST(request:NextRequest){
     if(!membership||!["owner","admin"].includes(membership.role))return NextResponse.json({error:"Only organisation owners and admins can manage billing."},{status:403});
     const {data:plan}=await supabase.from("plans").select("id,billing_mode,price_cents").eq("id",planId).eq("active",true).maybeSingle();
     if(!plan)return NextResponse.json({error:"That plan is not available."},{status:400});
+    stage="price_lookup";
     const price=await stripeRead(`prices/${encodeURIComponent(priceId)}`);
+    stage="price_validation";
     if(!matchesStripePlan(price,plan))throw new Error(`Stripe price does not match the ClearCheck catalogue for plan ${plan.id}.`);
+    stage="customer_lookup";
     const {data:billing}=await admin.from("billing_customers").select("stripe_customer_id").eq("organisation_id",membership.organisation_id).maybeSingle();
     let customerId=billing?.stripe_customer_id as string|undefined;
     if(customerId){
@@ -30,10 +34,12 @@ export async function POST(request:NextRequest){
       }
     }
     if(!customerId){
+      stage="customer_create";
       const customer=await stripeRequest("customers",new URLSearchParams({email:user.email||"","metadata[organisation_id]":membership.organisation_id}),`clearcheck-customer-${membership.organisation_id}`);
       customerId=String(customer.id);
       await admin.from("billing_customers").upsert({organisation_id:membership.organisation_id,stripe_customer_id:customerId});
     }
+    stage="return_url";
     const origin=getAppUrl(request.nextUrl.origin),mode=plan.billing_mode==="monthly"?"subscription":"payment";
     const params=new URLSearchParams({customer:customerId,mode,"line_items[0][price]":priceId,"line_items[0][quantity]":"1","automatic_tax[enabled]":"true","tax_id_collection[enabled]":"true",billing_address_collection:"required","customer_update[address]":"auto","customer_update[name]":"auto",success_url:`${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,cancel_url:`${origin}/checkout/cancelled`,client_reference_id:membership.organisation_id,"metadata[organisation_id]":membership.organisation_id,"metadata[plan_id]":plan.id,"metadata[price_id]":priceId});
     if(mode==="subscription"){
@@ -41,7 +47,8 @@ export async function POST(request:NextRequest){
       params.set("subscription_data[metadata][plan_id]",plan.id);
       params.set("subscription_data[metadata][price_id]",priceId);
     }
+    stage="checkout_session";
     const session=await stripeRequest("checkout/sessions",params,`clearcheck-checkout-${membership.organisation_id}-${plan.id}-${crypto.randomUUID()}`);
     return NextResponse.json({url:session.url});
-  }catch(error){const incidentId=logServerError("billing.checkout",error);return NextResponse.json({error:"Checkout could not be created. Try again or contact support with the reference shown.",incidentId},{status:503})}
+  }catch(error){const incidentId=logServerError(`billing.checkout.${stage}`,error);return NextResponse.json({error:"Checkout could not be created. Try again or contact support with the reference shown.",incidentId},{status:503})}
 }

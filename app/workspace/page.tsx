@@ -2,6 +2,7 @@
 import { FormEvent,useEffect,useState } from "react";
 import Link from "next/link";
 import WorkspaceShell from "../WorkspaceShell";
+import { localCalendarDate } from "../lib/calendar-date";
 import TemplateEditor from "./TemplateEditor";
 import { getSupabaseBrowserClient } from "../lib/supabase";
 import { calculateRisk,clientStages,riskFactors } from "../lib/clients";
@@ -12,8 +13,9 @@ type Screening={id:string;subject_name:string;subject_type:string;case_reference
 type Snapshot={clients:Client[];total:number;page:number;tasks:(ClientItem&{clients:{name:string}})[];due:Client[];expired:(ClientDocument&{clients:{name:string}})[];role:string;userId:string};
 type Dossier={client:Client;items:ClientItem[];documents:ClientDocument[];links:{screening_id:string;screenings:Screening}[];events:{id:number;event_type:string;actor_user_id:string|null;created_at:string;metadata:{stage?:string;version?:number}}[];available:Screening[];role:string;userId:string};
 const display=(value:string)=>value.replaceAll("_"," ");
+const workspaceTitles:Record<string,string>={monitoring:"Reviews due",configuration:"Onboarding templates",overview:"Your compliance workspace",clients:"Clients",tasks:"Open tasks",integrations:"Sources and integrations"};
 const date=(value:string|null)=>value?new Date(value.length===10?`${value}T12:00:00`:value).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}):"Not set";
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>localCalendarDate();
 async function authenticatedFetch(url:string,options:RequestInit={}){
   const {data:{session}}=await getSupabaseBrowserClient().auth.getSession();
   if(!session)throw new Error("Please log in to open your workspace.");
@@ -32,7 +34,7 @@ export default function Workspace(){
   const [templates,setTemplates]=useState<ClientTemplate[]>([]);
   const role=dossier?.role||snapshot?.role,canEdit=["owner","admin","reviewer"].includes(role||""),canApprove=["owner","admin"].includes(role||"");
   useEffect(()=>{
-    const sync=()=>{const params=new URLSearchParams(location.search);setClientId(params.get("client")||"");setView(params.get("view")||"overview");setTab(params.get("tab")||"profile");setError("");setNotice("")};
+    const sync=()=>{const params=new URLSearchParams(location.search);setClientId(params.get("client")||"");setView(Object.hasOwn(workspaceTitles,params.get("view")||"overview")?params.get("view")||"overview":"overview");setTab(params.get("tab")||"profile");setError("");setNotice("")};
     sync();window.addEventListener("popstate",sync);
     let active=true;
     void getSupabaseBrowserClient().auth.getUser().then(({data})=>{
@@ -71,7 +73,7 @@ export default function Workspace(){
   }
   async function download(doc:ClientDocument){setBusy(true);setError("");try{const response=await authenticatedFetch(`/api/client-documents?id=${doc.id}`);const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download=doc.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setError(e instanceof Error?e.message:"Download failed.")}finally{setBusy(false)}}
   const client=dossier?.client;
-  const workspaceTitle=view==="monitoring"?"Reviews due":view==="configuration"?"Onboarding templates":view==="overview"?"Your compliance workspace":display(view);
+  const workspaceTitle=workspaceTitles[view]||"Your compliance workspace";
   const selectedSection=!clientId&&view==="monitoring"?"reviews":!clientId&&["configuration","integrations"].includes(view)?"settings":"clients";
   if(!authReady)return <main className="accountPage"><div className="accountLoading" role="status">Opening workspace…</div></main>;
 
@@ -81,7 +83,7 @@ export default function Workspace(){
       <button aria-current={view==="tasks"?"page":undefined} onClick={()=>navigate("tasks")}>Open tasks</button>
     </nav>}
     <section className="workspaceMain">
-      <header className="workspaceTitle"><div><span className="workspaceEyebrow">CLEARCHECK / {client?"CLIENT FILE":display(view).toUpperCase()}</span><h1>{client?client.name:workspaceTitle}</h1><p>{client?`${client.subject_type==="person"?"Individual":"Business"} · ${client.reference||"No internal reference"}`:"Keep client information, evidence and decisions connected."}</p></div>{canEdit&&!client&&view==="clients"&&<button className="workspacePrimary" onClick={()=>setNewClient(v=>!v)}>{newClient?"Cancel":"+ New client"}</button>}{client&&<button onClick={()=>navigate("clients")}>← All clients</button>}</header>
+      <header className="workspaceTitle"><div><span className="workspaceEyebrow">CLEARCHECK / {client?"CLIENT FILE":display(view).toUpperCase()}</span><h1 id="main-content" tabIndex={-1}>{client?client.name:workspaceTitle}</h1><p>{client?`${client.subject_type==="person"?"Individual":"Business"} · ${client.reference||"No internal reference"}`:"Keep client information, evidence and decisions connected."}</p></div>{canEdit&&!client&&view==="clients"&&<button className="workspacePrimary" onClick={()=>setNewClient(v=>!v)}>{newClient?"Cancel":"+ New client"}</button>}{client&&<button onClick={()=>navigate("clients")}>← All clients</button>}</header>
       {error&&<div className="workspaceMessage error" role="alert">{error} <button disabled={busy} onClick={()=>{setError("");void reload().catch(e=>setError(e.message))}}>Reload</button>{/log in|session/i.test(error)&&<Link href="/login?returnTo=/workspace">Log in</Link>}</div>}
       {notice&&<div className="workspaceMessage" role="status">{notice}</div>}
       {loading?<div className="workspaceEmpty" role="status">Loading workspace…</div>:client&&dossier?<>

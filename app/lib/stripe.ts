@@ -20,7 +20,13 @@ export async function stripeRequest(path:string,params:URLSearchParams,idempoten
   if(idempotencyKey)headers["Idempotency-Key"]=idempotencyKey;
   const response=await fetch(`https://api.stripe.com/v1/${path}`,{method:"POST",headers,body:params});
   const payload=await response.json() as Record<string,unknown>;
-  if(!response.ok)throw new Error(String((payload.error as {message?:string}|undefined)?.message||"Stripe request failed."));
+  if(!response.ok){
+    const detail=payload.error as {message?:string;type?:string;code?:string}|undefined;
+    const error=new Error(String(detail?.message||"Stripe request failed."));
+    const category=detail?.code||detail?.type||"request_failed";
+    error.name=/^[a-z_]{1,80}$/.test(category)?`Stripe_${category}`:"Stripe_request_failed";
+    throw error;
+  }
   return payload;
 }
 
@@ -28,7 +34,13 @@ export async function stripeRead(path:string,params=new URLSearchParams()){
   const query=params.size?`?${params}`:"";
   const response=await fetch(`https://api.stripe.com/v1/${path}${query}`,{headers:{Authorization:`Bearer ${stripeKey()}`}});
   const payload=await response.json() as Record<string,unknown>;
-  if(!response.ok)throw new Error(String((payload.error as {message?:string}|undefined)?.message||"Stripe request failed."));
+  if(!response.ok){
+    const detail=payload.error as {message?:string;type?:string;code?:string}|undefined;
+    const error=new Error(String(detail?.message||"Stripe request failed."));
+    const category=detail?.code||detail?.type||"request_failed";
+    error.name=/^[a-z_]{1,80}$/.test(category)?`Stripe_${category}`:"Stripe_request_failed";
+    throw error;
+  }
   return payload;
 }
 

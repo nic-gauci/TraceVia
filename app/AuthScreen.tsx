@@ -81,7 +81,7 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
   if(recovering)return <main className="resetPage">
     <AppHeader variant="auth" authHref="/login" authLabel="Back to log in"/>
     <section className="resetCard">
-      <h1>Reset your password</h1>
+      <h1 id="main-content" tabIndex={-1}>Reset your password</h1>
       <p>Enter the email address you use to sign in.</p>
       <form className="authForm" onSubmit={resetPassword}>
         <label>Work email<input type="email" autoComplete="email" required value={email} onChange={event=>setEmail(event.target.value)}/></label>
@@ -100,7 +100,7 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
         <div className="authOrb authOrbOne"/><div className="authOrb authOrbTwo"/>
         <div className="authStoryInner">
           <span className="authEyebrow"><i/> CLEARCHECK WORKSPACE</span>
-          <h1>{registering?<>A clearer way to manage <em>sanctions screening.</em></>:<>Welcome back to your <em>compliance workspace.</em></>}</h1>
+          <h2>{registering?<>A clearer way to manage <em>sanctions screening.</em></>:<>Welcome back to your <em>compliance workspace.</em></>}</h2>
           <p>{registering?"Create your workspace to run checks, keep an audit trail and prepare for saved screening history.":"Log in to continue screening people and businesses across official risk sources."}</p>
           <div className="authAssurance">
             <div><b>01</b><span><strong>Evidence-linked results</strong><small>Source links to help you review matches</small></span></div>
@@ -113,7 +113,7 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
       <div className="authFormSide">
         <div className="authCard">
           <span className="authKicker">{registering?"START YOUR WORKSPACE":"SECURE ACCESS"}</span>
-          <h2>{registering?"Create your account":"Log in to ClearCheck"}</h2>
+          <h1 id="main-content" tabIndex={-1}>{registering?"Create your account":"Log in to ClearCheck"}</h1>
           <p>{registering?"Set up your details now. No payment is required during the private beta.":"Enter your work email and password to continue."}</p>
           <form onSubmit={submit} className="authForm">
             {registering&&<fieldset className="authGroup"><legend>Personal details</legend><div className="authFieldRow">
@@ -122,7 +122,7 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
             </div></fieldset>}
             {registering&&<fieldset className="authGroup"><legend>Workspace</legend><label>Company or organisation <span>Optional</span><input name="company" autoComplete="organization" placeholder="Organisation name"/></label></fieldset>}
             <fieldset className="authGroup"><legend>{registering?"Security":"Account details"}</legend><label>Work email<input name="email" type="email" autoComplete="email" required placeholder="name@company.com" value={email} onChange={event=>setEmail(event.target.value)}/></label>
-            <label>Password <span>{registering?"8+ characters":""}</span><div className="passwordField"><input name="password" type={showPassword?"text":"password"} autoComplete={registering?"new-password":"current-password"} minLength={registering?8:undefined} required placeholder={registering?"Create a secure password":"Enter your password"} value={password} onChange={event=>setPassword(event.target.value)}/><PasswordVisibilityButton visible={showPassword} onToggle={()=>setShowPassword(value=>!value)}/></div></label>
+            <label>Password <span>{registering?"8+ characters":""}</span><div className="passwordField"><input name="password" aria-label="Password" type={showPassword?"text":"password"} autoComplete={registering?"new-password":"current-password"} minLength={registering?8:undefined} required placeholder={registering?"Create a secure password":"Enter your password"} value={password} onChange={event=>setPassword(event.target.value)}/><PasswordVisibilityButton visible={showPassword} onToggle={()=>setShowPassword(value=>!value)}/></div></label>
             {registering&&<><label>Confirm password<input name="confirmPassword" type={showPassword?"text":"password"} autoComplete="new-password" minLength={8} required placeholder="Repeat your password" value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></label><div className="passwordChecks" aria-live="polite"><span className={password.length>=8?"met":""}>✓ At least 8 characters</span><span className={/[a-z]/.test(password)&&/[A-Z]/.test(password)?"met":""}>✓ Upper and lowercase letters</span><span className={/\d/.test(password)&&/[^A-Za-z0-9]/.test(password)?"met":""}>✓ Number and symbol</span><span className={password&&password===confirmPassword?"met":""}>✓ Passwords match</span></div></>}
             </fieldset>
             {!registering&&<div className="authOptions"><span>On a shared device, log out when you finish.</span><button type="button" disabled={loading} onClick={()=>{setPassword("");setShowPassword(false);setError("");setRecovering(true)}}>Forgot password?</button></div>}

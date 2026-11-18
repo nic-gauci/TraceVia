@@ -58,3 +58,10 @@ export type SavedScreening = {
   assigned_to?:string|null;
   review_due_at?:string|null;
 };
+
+export function formatScreeningTimestamp(value: string | undefined | null) {
+  if (!value) return "Not recorded";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not recorded";
+  return date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "medium" });
+}

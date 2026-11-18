@@ -25,7 +25,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{__html:`(()=>{try{const saved=localStorage.getItem("clearcheck-theme");const theme=saved==="dark"||saved==="light"?saved:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=theme;document.documentElement.style.colorScheme=theme}catch{document.documentElement.dataset.theme="light"}})()`}}/></head>
-      <body><a className="skipLink" href="#main-content">Skip to main content</a><div id="main-content" tabIndex={-1}>{children}</div></body>
+      <body><a className="skipLink" href="#main-content">Skip to main content</a><div>{children}</div></body>
     </html>
   );
 }

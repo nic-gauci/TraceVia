@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 export default function ThemeButton(){
-  const [theme,setTheme]=useState<"light"|"dark">("light");
+  const [theme,setTheme]=useState<"light"|"dark"|null>(null);
 
   useEffect(()=>{
     setTheme(document.documentElement.dataset.theme==="dark"?"dark":"light");
@@ -15,11 +15,15 @@ export default function ThemeButton(){
   function toggle(){
     document.documentElement.dataset.theme=next;
     document.documentElement.style.colorScheme=next;
-    localStorage.setItem("clearcheck-theme",next);
     setTheme(next);
+    try {
+      localStorage.setItem("clearcheck-theme",next);
+    } catch {
+      // The theme still works for this page when browser storage is unavailable.
+    }
   }
 
-  return <button className="themeToggle" type="button" onClick={toggle} aria-label={label} title={label}>
+  return <button className="themeToggle" type="button" disabled={theme===null} onClick={toggle} aria-label={label} title={label}>
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       {theme==="dark"?
         <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></>:

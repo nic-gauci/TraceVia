@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { jsPDF } from "jspdf";
 import { sampleScreening } from "../app/lib/sample-screening.ts";
 import { buildScreeningReport } from "../app/lib/report.ts";
 
@@ -34,5 +35,36 @@ test("both public samples generate readable PDFs and label incomplete coverage",
       assert.match(commands,/No matches on the 2 official sources checked/);
     }
     assert.ok(pdf.output("arraybuffer").byteLength>3000);
+  }
+});
+
+test("report text stays inside page margins with lengthy match evidence", () => {
+  const overflows = [];
+  const hook = ["initialized", function () {
+    const original = this.text;
+    this.text = function (text, x, y, options = {}) {
+      const lines = Array.isArray(text) ? text : [text];
+      for (const [index, line] of lines.entries()) {
+        const width = Math.min(this.getTextWidth(line), options.maxWidth ?? Infinity);
+        const left = options.align === "right" ? x - width : options.align === "center" ? x - width / 2 : x;
+        const right = options.align === "right" ? x : options.align === "center" ? x + width / 2 : x + width;
+        const baseline = y + index * this.getFontSize() * 0.3528 * (options.lineHeightFactor ?? 1.15);
+        if (left < 17.5 || right > 192.5 || baseline > 290) {
+          overflows.push({ text: String(line).slice(0, 60), left, right, baseline });
+        }
+      }
+      return original.call(this, text, x, y, options);
+    };
+  }];
+  jsPDF.API.events.push(hook);
+  try {
+    const record = sampleScreening(false);
+    record.results[0].detail = "Detailed evidence requiring a human comparison and an official source check. ".repeat(90);
+    const pdf = buildScreeningReport(record);
+    assert.ok(pdf.getNumberOfPages() >= 3);
+    buildScreeningReport(sampleScreening(true));
+    assert.deepEqual(overflows, []);
+  } finally {
+    jsPDF.API.events.splice(jsPDF.API.events.indexOf(hook), 1);
   }
 });

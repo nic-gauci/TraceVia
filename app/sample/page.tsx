@@ -24,7 +24,7 @@ export default function SampleScreening(){
   return <main className="legalPage">
     <AppHeader variant="legal"/>
     <section className="sampleScreening">
-      <h1>Sample screening result</h1>
+      <h1 id="main-content" tabIndex={-1}>Sample screening result</h1>
       <p>These are fictional records. No screening was run and no credit is used.</p>
       <div className="sampleModes" aria-label="Sample scenarios">
         <button type="button" aria-pressed={!incomplete} onClick={()=>setIncomplete(false)}>Potential match</button>

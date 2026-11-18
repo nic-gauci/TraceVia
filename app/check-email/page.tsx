@@ -64,10 +64,10 @@ export default function CheckEmailPage(){
     <AppHeader variant="auth" authPrompt="Already confirmed?" authHref="/login" authLabel="Log in"/>
     <section className="resetCard">
       <span className="authKicker">CONFIRM YOUR EMAIL</span>
-      {confirmation==="checking"?<><h1>Checking your confirmation link</h1><p>Please wait a moment.</p></>:
-      confirmation==="confirmed"?<><h1>Email confirmed</h1><p>Your workspace is ready to use.</p><div className="successActions"><Link href="/account">Continue to your account</Link></div></>:
+      {confirmation==="checking"?<><h1 id="main-content" tabIndex={-1}>Checking your confirmation link</h1><p>Please wait a moment.</p></>:
+      confirmation==="confirmed"?<><h1 id="main-content" tabIndex={-1}>Email confirmed</h1><p>Your workspace is ready to use.</p><div className="successActions"><Link href="/account">Continue to your account</Link></div></>:
       <>
-        <h1>{confirmation==="invalid"?"This confirmation link could not be verified":"Check your inbox"}</h1>
+        <h1 id="main-content" tabIndex={-1}>{confirmation==="invalid"?"This confirmation link could not be verified":"Check your inbox"}</h1>
         <p>{confirmation==="invalid"?"The link may have expired or already been used. Request a new one below.":<>Open the confirmation link sent {email?<>to <strong>{email}</strong></>:"to your email address"} to verify your account.</>}</p>
         <form className="authForm" onSubmit={resend}>
           <label>Work email<input type="email" autoComplete="email" required value={email} onChange={event=>setEmail(event.target.value)}/></label>

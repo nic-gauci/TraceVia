@@ -53,7 +53,13 @@ export function buildScreeningReport(screening:SavedScreening){
   const setText=(size:number,color:RGB=COLOURS.ink,style:"normal"|"bold"="normal")=>{
     pdf.setFont("helvetica",style);pdf.setFontSize(size);pdf.setTextColor(...color);
   };
-  const linesFor=(text:unknown,width:number)=>pdf.splitTextToSize(clean(text),width) as string[];
+  const linesFor=(text:unknown,width:number,size=pdf.getFontSize(),style=pdf.getFont().fontStyle)=>{
+    const previousFont=pdf.getFont(),previousSize=pdf.getFontSize();
+    pdf.setFont("helvetica",style);pdf.setFontSize(size);
+    const lines=pdf.splitTextToSize(clean(text),width) as string[];
+    pdf.setFont(previousFont.fontName,previousFont.fontStyle);pdf.setFontSize(previousSize);
+    return lines;
+  };
   const textHeight=(lines:string[],lineHeight:number)=>Math.max(lineHeight,lines.length*lineHeight);
 
   const drawHeader=(continuation=false)=>{
@@ -78,7 +84,7 @@ export function buildScreeningReport(screening:SavedScreening){
     setText(size,color,style);pdf.text(lines,x,y,{lineHeightFactor:lineHeight/(size*0.3528)});y+=textHeight(lines,lineHeight);
   };
   const paragraph=(text:unknown,options?:{size?:number;color?:RGB;width?:number;gap?:number;lineHeight?:number;style?:"normal"|"bold"})=>{
-    const size=options?.size??8.5,width=options?.width??contentW,lineHeight=options?.lineHeight??4.2,lines=linesFor(text,width);
+    const size=options?.size??8.5,width=options?.width??contentW,lineHeight=options?.lineHeight??4.2,lines=linesFor(text,width,size,options?.style??"normal");
     ensure(textHeight(lines,lineHeight));drawLines(lines,margin,width,size,options?.color??COLOURS.muted,lineHeight,options?.style);y+=options?.gap??3;return lines.length;
   };
   const section=(eyebrow:string,title:string,minFollowing=14)=>{
@@ -95,7 +101,7 @@ export function buildScreeningReport(screening:SavedScreening){
     return parts.join(" | ");
   };
   const sourceCard=(source:ScreeningSource)=>{
-    const detailLines=linesFor(sourceDetail(source),contentW-8),height=18+textHeight(detailLines,3.5);
+    const detailLines=linesFor(sourceDetail(source),contentW-8,7.4,"normal"),height=18+textHeight(detailLines,3.5);
     ensure(height+3);const top=y;
     pdf.setDrawColor(...(source.status==="unavailable"?[219,183,166] as RGB:COLOURS.line));pdf.setLineWidth(.25);pdf.setFillColor(...COLOURS.white);pdf.rect(margin,top,contentW,height,"FD");
     pdf.setFillColor(...(source.status==="complete"?COLOURS.greenSoft:COLOURS.orangeSoft));pdf.rect(margin+4,top+4,11,7,"F");setText(6.5,source.status==="complete"?COLOURS.green:COLOURS.orange,"bold");pdf.text(clean(source.key).slice(0,4),margin+9.5,top+8.7,{align:"center"});
@@ -105,21 +111,40 @@ export function buildScreeningReport(screening:SavedScreening){
     y=top+15;drawLines(detailLines,margin+4,contentW-8,7.4,COLOURS.muted,3.5);y=top+height+3;
   };
   const matchCard=(result:ScreeningMatch,index:number)=>{
-    setText(10,COLOURS.ink,"bold");const titleLines=linesFor(clean(result.name),contentW-52);
-    const metadata=[result.source,result.type,...(result.meta||[])].filter(Boolean).join(" | "),metaLines=linesFor(metadata,contentW-8);
-    const detailLines=linesFor(result.detail,contentW-8),legalLines=result.legalBasis?linesFor(`Legal basis: ${result.legalBasis}`,contentW-8):[];
-    const bodyHeight=titleLines.length*4.6+metaLines.length*3.5+detailLines.length*3.8+legalLines.length*3.5;
-    const height=Math.max(35,20+bodyHeight+8);ensure(height+4);const top=y;
-    pdf.setDrawColor(...COLOURS.line);pdf.setLineWidth(.25);pdf.setFillColor(...COLOURS.white);pdf.rect(margin,top,contentW,height,"FD");pdf.setFillColor(...COLOURS.orange);pdf.rect(margin,top,1.3,height,"F");
-    setText(6.2,COLOURS.orange,"bold");pdf.text(`POTENTIAL NAME SIMILARITY ${String(index+1).padStart(2,"0")}`,margin+4,top+5);
-    y=top+11;drawLines(titleLines,margin+4,contentW-52,10,COLOURS.ink,4.6,"bold");
-    setText(7.5,COLOURS.orange,"bold");pdf.text(`${Math.round(result.confidence)}% NAME SCORE`,pageW-margin-4,top+11,{align:"right"});
-    y+=2;drawLines(metaLines,margin+4,contentW-8,7.2,COLOURS.muted,3.5);
-    y+=2;drawLines(detailLines,margin+4,contentW-8,7.6,COLOURS.ink,3.8);
-    if(legalLines.length){y+=1;drawLines(legalLines,margin+4,contentW-8,7.2,COLOURS.muted,3.5,"bold")}
-    y=Math.max(y+3,top+height-6);setText(7.5,[35,78,103],"bold");
-    if(/^https?:\/\//i.test(result.href))pdf.textWithLink("Open referenced official evidence",margin+4,y,{url:result.href});else pdf.text("Official evidence reference unavailable",margin+4,y);
-    y=top+height+4;
+    const nameLines=linesFor(result.name,contentW-52,10,"bold");
+    const titleLines=nameLines.slice(0,6);
+    const metadata=[result.source,result.type,...(result.meta||[])].filter(Boolean).join(" | ");
+    type MatchLine={text:string;size:number;lineHeight:number;style:"normal"|"bold";color:RGB};
+    const remaining:MatchLine[]=[
+      ...nameLines.slice(6).map(text=>({text,size:10,lineHeight:4.6,style:"bold" as const,color:COLOURS.ink})),
+      ...linesFor(metadata,contentW-8,7.2,"normal").map(text=>({text,size:7.2,lineHeight:3.5,style:"normal" as const,color:COLOURS.muted})),
+      ...linesFor(result.detail,contentW-8,7.6,"normal").map(text=>({text,size:7.6,lineHeight:3.8,style:"normal" as const,color:COLOURS.ink})),
+      ...(result.legalBasis?linesFor(`Legal basis: ${result.legalBasis}`,contentW-8,7.2,"bold").map(text=>({text,size:7.2,lineHeight:3.5,style:"bold" as const,color:COLOURS.muted})):[]),
+    ];
+    const titleHeight=titleLines.length*4.6;
+    let continued=false;
+    do{
+      ensure(titleHeight+40);
+      const top=y,availableHeight=bottom-top-titleHeight-28;
+      const chunk:MatchLine[]=[];
+      let bodyHeight=0;
+      while(remaining.length&&bodyHeight+remaining[0].lineHeight<=availableHeight){
+        const row=remaining.shift()!;
+        chunk.push(row);bodyHeight+=row.lineHeight;
+      }
+      const height=titleHeight+bodyHeight+28;
+      pdf.setDrawColor(...COLOURS.line);pdf.setLineWidth(.25);pdf.setFillColor(...COLOURS.white);pdf.rect(margin,top,contentW,height,"FD");pdf.setFillColor(...COLOURS.orange);pdf.rect(margin,top,1.3,height,"F");
+      setText(6.2,COLOURS.orange,"bold");pdf.text(`POTENTIAL NAME SIMILARITY ${String(index+1).padStart(2,"0")}${continued?" - CONTINUED":""}`,margin+4,top+5);
+      y=top+11;drawLines(titleLines,margin+4,contentW-52,10,COLOURS.ink,4.6,"bold");
+      setText(7.5,COLOURS.orange,"bold");pdf.text(`${Math.round(result.confidence)}% NAME SCORE`,pageW-margin-4,top+11,{align:"right"});
+      y+=2;
+      for(const row of chunk)drawLines([row.text],margin+4,contentW-8,row.size,row.color,row.lineHeight,row.style);
+      y=top+height-6;setText(7.5,[35,78,103],"bold");
+      if(/^https?:\/\//i.test(result.href))pdf.textWithLink("Open referenced official evidence",margin+4,y,{url:result.href});else pdf.text("Official evidence reference unavailable",margin+4,y);
+      y=top+height+4;
+      continued=true;
+      if(remaining.length)newPage();
+    }while(remaining.length);
   };
 
   drawHeader();
@@ -155,7 +180,7 @@ export function buildScreeningReport(screening:SavedScreening){
   screening.results.forEach(matchCard);
 
   if(screening.review_status||screening.review_notes){
-    const status=reviewLabel(screening.review_status),notes=[screening.review_identifiers?`Identifiers checked: ${screening.review_identifiers}`:"Identifiers checked: not recorded",screening.review_notes||"No reviewer notes were recorded."].join("\n"),noteLines=linesFor(notes,contentW-8);
+    const status=reviewLabel(screening.review_status),notes=[screening.review_identifiers?`Identifiers checked: ${screening.review_identifiers}`:"Identifiers checked: not recorded",screening.review_notes||"No reviewer notes were recorded."].join("\n"),noteLines=linesFor(notes,contentW-8,7.5,"normal");
     const estimatedHeight=21+textHeight(noteLines,3.8);section("03  |  HUMAN REVIEW","Recorded review decision",Math.min(estimatedHeight,60));
     const reviewMeta=screening.reviewed_at?`${screening.reviewed_by_display_name||"Workspace reviewer"} | ${dateTime(screening.reviewed_at)}`:"No reviewer or review date recorded";
     const remaining=[...noteLines];let firstReviewCard=true;
@@ -171,16 +196,16 @@ export function buildScreeningReport(screening:SavedScreening){
   }
 
   section(screening.review_status||screening.review_notes?"04  |  ADVERSE-MEDIA REVIEW":"03  |  ADVERSE-MEDIA REVIEW","Structured review searches",30);
-  paragraph("The searches below are prepared for manual adverse-media review. Dynamic search results are not reproduced in this report. Retain relevant evidence separately in accordance with the organisation's review and retention procedures.",{size:8.2,color:COLOURS.ink,gap:4});
+  paragraph(screening.web_searches.length?"The searches below are prepared for manual adverse-media review. Dynamic search results are not reproduced in this report. Retain relevant evidence separately in accordance with the organisation's review and retention procedures.":"No web searches were recorded for this screening. Complete the adverse-media review separately and retain relevant evidence in accordance with the organisation's review and retention procedures.",{size:8.2,color:COLOURS.ink,gap:4});
   screening.web_searches.forEach((search,index)=>{
-    const queryLines=linesFor(search.query,contentW-50),height=Math.max(8,textHeight(queryLines,3.7)+4);ensure(height+2);
+    const queryLines=linesFor(search.query,contentW-50,7.8,"normal"),height=Math.max(8,textHeight(queryLines,3.7)+4);ensure(height+2);
     pdf.setDrawColor(...COLOURS.line);pdf.line(margin,y+height,pageW-margin,y+height);setText(8,COLOURS.ink,"bold");pdf.text(`${index+1}. ${clean(search.label)}`,margin,y+4.5);
     const rowTop=y;y+=4.5;drawLines(queryLines,margin+50,contentW-50,7.8,COLOURS.muted,3.7);y=Math.max(rowTop+height+2,y+2);
   });y+=4;
 
   ensure(30);setText(6.5,COLOURS.orange,"bold");pdf.text("LIMITATIONS AND REQUIRED HUMAN REVIEW",margin,y);y+=5;
   const notice="This report records an automated name-screening process and is intended solely to support qualified human review. It is not a legal determination, proof of wrongdoing, confirmation of identity, or legal advice. Similar names may relate to different persons or organisations. Reviewers must verify potential results against independent identifiers, current official evidence, and applicable legal obligations before making or documenting a decision.";
-  const noticeLines=linesFor(notice,contentW-12),noticeHeight=textHeight(noticeLines,4.1)+10;
+  const noticeLines=linesFor(notice,contentW-12,8,"normal"),noticeHeight=textHeight(noticeLines,4.1)+10;
   ensure(noticeHeight);pdf.setFillColor(...COLOURS.orangeSoft);pdf.setDrawColor(224,194,180);pdf.setLineWidth(.25);pdf.rect(margin,y,contentW,noticeHeight,"FD");pdf.setFillColor(...COLOURS.orange);pdf.rect(margin,y,1.5,noticeHeight,"F");y+=5;drawLines(noticeLines,margin+6,contentW-12,8,COLOURS.ink,4.1);y+=5;
 
   const totalPages=pdf.getNumberOfPages();

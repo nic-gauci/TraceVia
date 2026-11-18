@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ThemeButton from "./ThemeButton";
 import { getSupabaseBrowserClient } from "./lib/supabase";
 
@@ -25,6 +25,19 @@ export default function AppHeader({
   const [signedIn,setSignedIn]=useState(false);
   const [authReady,setAuthReady]=useState(false);
   const [menuOpen,setMenuOpen]=useState(false);
+  const menuButton=useRef<HTMLButtonElement>(null);
+
+  useEffect(()=>{
+    if(!menuOpen)return;
+    function closeOnEscape(event:KeyboardEvent){
+      if(event.key==="Escape"){
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    }
+    document.addEventListener("keydown",closeOnEscape);
+    return()=>document.removeEventListener("keydown",closeOnEscape);
+  },[menuOpen]);
 
   useEffect(()=>{
     let supabase;
@@ -61,12 +74,12 @@ export default function AppHeader({
       {variant==="legal"&&authReady&&(signedIn?<Link className="headerCta" href="/account">My account</Link>:<Link className="headerCta" href="/login">Log in</Link>)}
       {variant==="authenticated"&&<>{!currentAccount&&<Link className="headerCta secondary" href="/account">My account</Link>}<button className="headerLogout" onClick={signOut}>Log out</button></>}
     </div>
-    {variant!=="auth"&&<button className="menuButton" type="button" aria-label={menuOpen?"Close navigation":"Open navigation"} aria-expanded={menuOpen} onClick={()=>setMenuOpen(value=>!value)}><span/><span/><span/></button>}
-    {menuOpen&&variant!=="auth"&&<div className="mobileMenu">
+    {variant!=="auth"&&<button ref={menuButton} className="menuButton" type="button" aria-controls="header-mobile-menu" aria-label={menuOpen?"Close navigation":"Open navigation"} aria-expanded={menuOpen} onClick={()=>setMenuOpen(value=>!value)}><span/><span/><span/></button>}
+    {menuOpen&&variant!=="auth"&&<nav className="mobileMenu" id="header-mobile-menu" aria-label="Mobile navigation" onClick={event=>{if((event.target as Element).closest("a,button"))setMenuOpen(false)}}>
       {variant==="public"&&<><Link href="/#platform">Platform</Link><Link href="/#coverage">Coverage</Link><Link href="/#industries">Industries</Link><Link href="/#pricing">Pricing</Link></>}
       {variant==="authenticated"&&<><a href="/workspace">Workspace</a><a href="/workspace?view=clients">Clients</a><Link href="/screening">New screening</Link><Link href="/account?tab=screenings">Screenings</Link>{!currentAccount&&<Link href="/account">My account</Link>}<button onClick={signOut}>Log out</button></>}
       {variant==="legal"&&<Link href="/">Back to website</Link>}
       {(variant==="public"||variant==="legal")&&authReady&&(signedIn?<><Link href="/workspace">Workspace</Link><Link href="/account">My account</Link></>:<><Link href="/login">Log in</Link>{variant==="public"&&<Link className="primary" href="/register">Create account</Link>}</>)}
-    </div>}
+    </nav>}
   </header>;
 }

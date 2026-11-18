@@ -9,6 +9,7 @@ import { downloadScreeningReport } from "../lib/report";
 import { downloadPurchaseReceipt } from "../lib/invoice";
 import type { SavedScreening } from "../lib/screening";
 import WorkspaceShell from "../WorkspaceShell";
+import { localCalendarDate } from "../lib/calendar-date";
 
 type Profile={first_name:string;last_name:string;display_name:string;company:string|null;phone:string|null};
 type Organisation={id:string;name:string;billing_email:string|null};
@@ -61,7 +62,7 @@ export default function AccountPage(){
 
   // Workspace bootstrap runs once; subsequent history refreshes have their own effect.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(()=>{void loadWorkspace()},[]);
+  useEffect(()=>{void loadWorkspace().catch(()=>{setError("Your workspace could not be loaded. Check your connection and try again.");setLoading(false)})},[]);
   useEffect(()=>{const syncTab=()=>{const requested=new URLSearchParams(window.location.search).get("tab");setActiveTab(requested&&["overview","screenings","billing","settings"].includes(requested)?requested as AccountTab:"overview")};window.addEventListener("popstate",syncTab);return()=>window.removeEventListener("popstate",syncTab)},[]);
   useEffect(()=>{
     if(!organisation)return;
@@ -106,11 +107,12 @@ export default function AccountPage(){
       setNotice("Checkout was cancelled. No payment was taken.");
       window.history.replaceState({},"","/account");
     }
-    const [{data:profileRow},{data:membership},{data:planRows}]=await Promise.all([
+    const [{data:profileRow},{data:membership,error:membershipError},{data:planRows}]=await Promise.all([
       supabase.from("profiles").select("first_name,last_name,display_name,company,phone").eq("id",current.id).maybeSingle(),
       supabase.from("organisation_members").select("organisation_id,role").eq("user_id",current.id).eq("status","active").limit(1).maybeSingle(),
       supabase.from("plans").select("id,name,billing_mode,price_cents,credits,interval_name,description").order("sort_order"),
     ]);
+    if(membershipError)throw new Error("Workspace membership could not be loaded.");
     setProfile(profileRow as Profile|null);setPlans((planRows||[]) as Plan[]);
     if(membership){
       setRole(membership.role);
@@ -124,13 +126,14 @@ export default function AccountPage(){
         setReviewStatus(previousFilters.reviewStatus||"all");
         setScreeningPage(previousFilters.screeningPage||0);
       }
-      const [{data:org},ledgerResult,{count:reports},{data:settings},{count:dueCount}]=await Promise.all([
+      const [{data:org,error:organisationError},ledgerResult,{count:reports},{data:settings},{count:dueCount}]=await Promise.all([
         supabase.from("organisations").select("id,name,billing_email").eq("id",orgId).single(),
         supabase.from("credit_ledger").select("amount,entry_type,external_reference,created_at,plan_id,amount_paid_cents,currency,payment_status").eq("organisation_id",orgId).order("created_at",{ascending:false}),
         supabase.from("reports").select("id",{count:"exact",head:true}).eq("organisation_id",orgId),
         supabase.from("compliance_settings").select("retention_months").eq("organisation_id",orgId).maybeSingle(),
-        supabase.from("clients").select("id",{count:"exact",head:true}).eq("organisation_id",orgId).not("stage","in","(archived,rejected)").lte("next_review",new Date().toISOString().slice(0,10)),
+        supabase.from("clients").select("id",{count:"exact",head:true}).eq("organisation_id",orgId).not("stage","in","(archived,rejected)").lte("next_review",localCalendarDate()),
       ]);
+      if(organisationError)throw new Error("The organisation could not be loaded.");
       let ledger=ledgerResult.data;
       if(ledgerResult.error&&(ledgerResult.error.code==="42703"||ledgerResult.error.code==="PGRST204")){
         const legacyLedger=await supabase.from("credit_ledger").select("amount,entry_type,external_reference,created_at").eq("organisation_id",orgId).order("created_at",{ascending:false});
@@ -197,12 +200,27 @@ export default function AccountPage(){
 
   async function download(record:SavedScreening){
     setBusy(record.id);setError("");
-    const supabase=getSupabaseBrowserClient();
-    const [{data:{session}},{data:fullRecord,error:recordError}]=await Promise.all([supabase.auth.getSession(),supabase.from("screenings").select("*").eq("id",record.id).single()]);
-    if(recordError||!fullRecord){setError("The saved screening could not be loaded for the report.");setBusy("");return}
-    const response=await fetch("/api/reports",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session?.access_token||""}`},body:JSON.stringify({screeningId:record.id})});
-    if(!response.ok)setError("The report audit event could not be recorded.");else{downloadScreeningReport(fullRecord as SavedScreening);setReportCount(count=>count+1)}
-    setBusy("");
+    try{
+      const supabase=getSupabaseBrowserClient();
+      const [{data:{session}},{data:fullRecord,error:recordError}]=await Promise.all([
+        supabase.auth.getSession(),
+        supabase.from("screenings").select("*").eq("id",record.id).single(),
+      ]);
+      if(!session?.access_token)throw new Error("Your session has expired. Log in again before downloading a report.");
+      if(recordError||!fullRecord)throw new Error("The saved screening could not be loaded for the report.");
+      const response=await fetch("/api/reports",{
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},
+        body:JSON.stringify({screeningId:record.id}),
+      });
+      if(!response.ok)throw new Error("The report audit event could not be recorded. Please try again.");
+      downloadScreeningReport(fullRecord as SavedScreening);
+      setReportCount(count=>count+1);
+    }catch(caught){
+      setError(caught instanceof Error?caught.message:"The report could not be downloaded. Please try again.");
+    }finally{
+      setBusy("");
+    }
   }
 
   async function beginReview(record:SavedScreening){
@@ -226,17 +244,43 @@ export default function AccountPage(){
 
   async function startCheckout(planId:string){
     setBusy(planId);setError("");
-    const {data:{session}}=await getSupabaseBrowserClient().auth.getSession();
-    const response=await fetch("/api/billing/checkout",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session?.access_token||""}`},body:JSON.stringify({planId})});
-    const payload=await response.json();
-    if(!response.ok)setError(payload.error||"Billing could not be opened.");else window.location.assign(payload.url);
-    setBusy("");
+    try{
+      const {data:{session}}=await getSupabaseBrowserClient().auth.getSession();
+      if(!session?.access_token)throw new Error("Your session has expired. Log in again before opening checkout.");
+      const response=await fetch("/api/billing/checkout",{
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},
+        body:JSON.stringify({planId}),
+      });
+      const payload=await response.json().catch(()=>null);
+      if(!response.ok)throw new Error(`${payload?.error||"Billing could not be opened."}${payload?.incidentId?` Reference ${payload.incidentId}`:""}`);
+      if(typeof payload?.url!=="string")throw new Error("Checkout did not return a payment link. Try again.");
+      window.location.assign(payload.url);
+    }catch(caught){
+      setError(caught instanceof Error?caught.message:"Checkout could not be opened. Check your connection and try again.");
+    }finally{
+      setBusy("");
+    }
   }
 
   async function openBillingPortal(){
-    setBusy("portal");setError("");const {data:{session}}=await getSupabaseBrowserClient().auth.getSession();
-    const response=await fetch("/api/billing/portal",{method:"POST",headers:{Authorization:`Bearer ${session?.access_token||""}`}}),payload=await response.json();
-    if(!response.ok)setError(payload.error||"The billing portal could not be opened.");else window.location.assign(payload.url);setBusy("");
+    setBusy("portal");setError("");
+    try{
+      const {data:{session}}=await getSupabaseBrowserClient().auth.getSession();
+      if(!session?.access_token)throw new Error("Your session has expired. Log in again before opening billing.");
+      const response=await fetch("/api/billing/portal",{
+        method:"POST",
+        headers:{Authorization:`Bearer ${session.access_token}`},
+      });
+      const payload=await response.json().catch(()=>null);
+      if(!response.ok)throw new Error(payload?.error||"The billing portal could not be opened.");
+      if(typeof payload?.url!=="string")throw new Error("Billing did not return a portal link. Try again.");
+      window.location.assign(payload.url);
+    }catch(caught){
+      setError(caught instanceof Error?caught.message:"Billing could not be opened. Check your connection and try again.");
+    }finally{
+      setBusy("");
+    }
   }
 
   async function loadTeam(token:string){
@@ -266,7 +310,7 @@ export default function AccountPage(){
   }
 
   if(loading||!user)return <main className="accountPage"><div className="accountLoading"><span className="brandMark">C</span><p>Opening your ClearCheck workspace…</p></div></main>;
-  if(!organisation)return <WorkspaceShell section="overview"><main className="dashboardPage"><section className="workspaceSetupError"><span>WORKSPACE SETUP REQUIRED</span><h1>Your account is signed in, but no active organisation workspace was found.</h1><p>Registration may still be completing, or your membership may have been removed. Try again after confirming your email. If the problem continues, use the support contact provided by your ClearCheck administrator.</p><div><button type="button" onClick={()=>window.location.reload()}>Try again</button><Link href="/">Return to ClearCheck</Link></div></section></main></WorkspaceShell>;
+  if(!organisation)return <WorkspaceShell section="overview"><main className="dashboardPage"><section className="workspaceSetupError"><span>WORKSPACE SETUP REQUIRED</span><h1 id="main-content" tabIndex={-1}>{error?"Your workspace could not be loaded":"No active organisation workspace was found"}</h1><p>{error||"Registration may still be completing, or your membership may have been removed. Try again after confirming your email. If the problem continues, use the support contact provided by your ClearCheck administrator."}</p><div><button type="button" onClick={()=>window.location.reload()}>Try again</button><Link href="/">Return to ClearCheck</Link></div></section></main></WorkspaceShell>;
   const name=profile?.display_name||user.user_metadata?.full_name||user.email?.split("@")[0]||"ClearCheck user";
   const canManageBilling=role==="owner"||role==="admin";
   const canReview=canManageBilling||role==="reviewer";
@@ -295,7 +339,7 @@ export default function AccountPage(){
   const title={overview:`Good to see you, ${String(name).split(" ")[0]}.`,screenings:"Screening history",settings:"Settings",billing:"Billing"}[activeTab];
 
   return <WorkspaceShell section={section} role={role}><main className="dashboardPage">
-    <header className="softwarePageTitle accountPageTitle"><div><h1>{title}</h1><p>{organisation.name} · {role||"member"}</p></div>{activeTab==="overview"&&<Link className="headerCta" href="/screening">New screening</Link>}</header>
+    <header className="softwarePageTitle accountPageTitle"><div><h1 id="main-content" tabIndex={-1}>{title}</h1><p>{organisation.name} · {role||"member"}</p></div>{activeTab==="overview"&&<Link className="headerCta" href="/screening">New screening</Link>}</header>
     <section className="dashboardShell">
       {(notice||error)&&<div className={`dashboardNotice ${error?"error":""}`} role={error?"alert":"status"}>{error||notice}</div>}
       {activeTab==="overview"&&sourceHealth&&sourceHealth.status!=="ok"&&<div className="dashboardNotice sourceHealthNotice" role="status">
