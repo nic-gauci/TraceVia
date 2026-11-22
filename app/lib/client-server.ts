@@ -1,3 +1,4 @@
+import { activeWorkspaceMembership } from "./workspace-membership";
 import { getBearerToken,getSupabaseForToken,getSupabaseAdmin } from "./supabase-server";
 import { logServerError } from "./server-log";
 export class ClientError extends Error { status:number; constructor(message:string,status=400){super(message);this.status=status} }
@@ -11,7 +12,7 @@ export async function clientContext(request:Request,write=false){
   const token=getBearerToken(request);if(!token)throw new ClientError("Log in to open your workspace.",401);
   const db=getSupabaseForToken(token);const {data:{user}}=await db.auth.getUser(token);
   if(!user)throw new ClientError("Your session has expired. Log in again.",401);
-  const {data:member,error}=await db.from("organisation_members").select("organisation_id,role").eq("user_id",user.id).eq("status","active").order("joined_at").limit(1).maybeSingle();
+  const {data:member,error}=await activeWorkspaceMembership(db,user.id);
   if(error||!member)throw new ClientError("No active workspace membership was found.",403);
   if(write&&!["owner","admin","reviewer"].includes(member.role))throw new ClientError("A reviewer, admin or owner role is required.",403);
   return {db,admin:getSupabaseAdmin(),user,org:member.organisation_id as string,role:member.role as string};

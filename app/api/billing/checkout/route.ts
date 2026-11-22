@@ -1,3 +1,4 @@
+import { activeWorkspaceMembership } from "../../../lib/workspace-membership";
 import { NextRequest, NextResponse } from "next/server";
 import { getBearerToken, getSupabaseAdmin, getSupabaseForToken } from "../../../lib/supabase-server";
 import { getAppUrl, matchesStripePlan, stripePrices, stripeRead, stripeRequest } from "../../../lib/stripe";
@@ -13,7 +14,7 @@ export async function POST(request:NextRequest){
     const {data:{user}}=await supabase.auth.getUser(token);if(!user)return NextResponse.json({error:"Your session has expired."},{status:401});
     const body=await request.json() as {planId?:string},planId=body.planId||"",priceId=stripePrices[planId];
     if(!priceId)return NextResponse.json({error:"Stripe price IDs have not been connected yet. Add them before enabling live checkout."},{status:503});
-    const {data:membership}=await supabase.from("organisation_members").select("organisation_id,role").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();
+    const {data:membership}=await activeWorkspaceMembership(supabase,user.id);
     if(!membership||!["owner","admin"].includes(membership.role))return NextResponse.json({error:"Only organisation owners and admins can manage billing."},{status:403});
     const {data:plan}=await supabase.from("plans").select("id,billing_mode,price_cents").eq("id",planId).eq("active",true).maybeSingle();
     if(!plan)return NextResponse.json({error:"That plan is not available."},{status:400});

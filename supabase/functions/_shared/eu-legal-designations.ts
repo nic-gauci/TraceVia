@@ -85,7 +85,11 @@ export async function collectEUOfficialJournalDataset(now=new Date()){
   const actBindings=await fetchCellarBindings(buildCellarActsQuery(since));
   const acts:CellarAct[]=actBindings.map(binding=>({celex:bindingValue(binding,"celex"),date:bindingValue(binding,"date"),title:bindingValue(binding,"title"),eli:bindingValue(binding,"eli"),expression:bindingValue(binding,"expression")})).filter(act=>act.celex&&act.date&&act.title&&act.eli&&act.expression);
   if(acts.length<20)throw new Error("EU Cellar returned too few restrictive-measures acts");
-  const itemBindings=await fetchCellarBindings(buildCellarItemsQuery(acts.map(act=>act.expression)));
+  const itemBindings = [];
+  for (let offset = 0; offset < acts.length; offset += 12) {
+    const expressions = acts.slice(offset, offset + 12).map(act => act.expression);
+    itemBindings.push(...await fetchCellarBindings(buildCellarItemsQuery(expressions)));
+  }
   const itemByExpression=new Map(itemBindings.map(binding=>[bindingValue(binding,"expression"),bindingValue(binding,"item")]));
   acts.forEach(act=>{act.itemUrl=itemByExpression.get(act.expression)?.replace(/^http:/,"https:")});
   const available=acts.filter(act=>act.itemUrl);if(available.length<Math.floor(acts.length*.9))throw new Error("EU Cellar XHTML coverage failed validation");

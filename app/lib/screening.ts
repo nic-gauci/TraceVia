@@ -24,7 +24,7 @@ export type ScreeningSource = {
   message?:string;
   sourceUrl?:string;
   version?:string;
-  lastUpdated?:string;
+  lastUpdated?:string; snapshotDownloads?:{consolidated:string;journal:string};
   licence?:string;
 };
 

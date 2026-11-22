@@ -83,11 +83,14 @@ test("account billing uses honest receipts and role-scoped team controls",async(
   const [account,receipt,team]=await Promise.all([readFile(new URL("../app/account/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/lib/invoice.ts",import.meta.url),"utf8"),readFile(new URL("../app/api/team/route.ts",import.meta.url),"utf8")]);
   assert.match(account,/Download receipt/);
   assert.doesNotMatch(account,/Print invoice/);
-  assert.match(receipt,/PURCHASE RECEIPT/);
+  assert.match(receipt,/Purchase receipt/);
   assert.match(receipt,/not a tax invoice/i);
-  assert.match(account,/Members &amp; roles/);
+  const teamUi=await readFile(new URL("../app/TeamSettings.tsx",import.meta.url),"utf8");
+  assert.match(teamUi,/Members &amp; roles/);
   assert.match(team,/\["owner","admin"\]\.includes\(current\.role\)/);
-  assert.match(team,/workspace\.member_role_updated/);
+  assert.match(team,/team_workspace_action/);
+  const teamSchema=await readFile(new URL("../supabase/migrations/20261122174511_team_invitations_workspace_selection.sql",import.meta.url),"utf8");
+  assert.match(teamSchema,/workspace\.member_role_updated/);
   assert.match(team,/auth\.getUser/);
 });
 
@@ -130,7 +133,7 @@ test("result review requires evidence and opens external web searches safely",as
   assert.match(page,/Record review decision/);
   assert.match(page,/reviewIdentifiers/);
   assert.match(page,/reviewValidationMessage/);
-  assert.match(page,/disabled=\{reviewBusy\}/);
+  assert.match(page,/disabled=\{reviewBusy\|\|reportLoading\|\|!reviewDirty\}/);
   assert.doesNotMatch(page,/disabled=\{reviewBusy\|\|reviewNotes/);
   assert.match(page,/false_positive/);
   assert.match(page,/confirmed_match/);

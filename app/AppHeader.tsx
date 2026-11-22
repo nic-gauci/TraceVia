@@ -48,7 +48,7 @@ export default function AppHeader({
       return;
     }
     let active=true;
-    supabase.auth.getUser().then(({data})=>{if(active){setSignedIn(Boolean(data.user));setAuthReady(true)}});
+    supabase.auth.getUser().then(({data})=>{if(active){setSignedIn(Boolean(data.user));setAuthReady(true)}}).catch(()=>{if(active)setAuthReady(true)});
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{setSignedIn(Boolean(session?.user));setAuthReady(true)});
     return()=>{active=false;subscription.unsubscribe()};
   },[]);
@@ -64,7 +64,7 @@ export default function AppHeader({
 
   return <header className={`topbar appHeader ${variant}`}>
     {brand}
-    {variant==="public"&&<nav className="desktopNav" aria-label="Main navigation"><Link href="/#platform">Platform</Link><Link href="/#coverage">Coverage</Link><Link href="/#industries">Industries</Link><Link href="/#pricing">Pricing</Link></nav>}
+    {variant==="public"&&<nav className="desktopNav" aria-label="Main navigation"><a href="/#platform">Platform</a><a href="/#coverage">Coverage</a><a href="/#industries">Industries</a><a href="/#pricing">Pricing</a></nav>}
     {variant==="authenticated"&&<nav className="desktopNav" aria-label="Workspace navigation"><a href="/workspace">Workspace</a><a href="/workspace?view=clients">Clients</a><Link href="/screening">New screening</Link><Link href="/account?tab=screenings">Screenings</Link></nav>}
     {variant==="legal"&&<nav className="desktopNav legalBack"><Link href="/">Back to website</Link></nav>}
     <ThemeButton/>
@@ -76,7 +76,7 @@ export default function AppHeader({
     </div>
     {variant!=="auth"&&<button ref={menuButton} className="menuButton" type="button" aria-controls="header-mobile-menu" aria-label={menuOpen?"Close navigation":"Open navigation"} aria-expanded={menuOpen} onClick={()=>setMenuOpen(value=>!value)}><span/><span/><span/></button>}
     {menuOpen&&variant!=="auth"&&<nav className="mobileMenu" id="header-mobile-menu" aria-label="Mobile navigation" onClick={event=>{if((event.target as Element).closest("a,button"))setMenuOpen(false)}}>
-      {variant==="public"&&<><Link href="/#platform">Platform</Link><Link href="/#coverage">Coverage</Link><Link href="/#industries">Industries</Link><Link href="/#pricing">Pricing</Link></>}
+      {variant==="public"&&<><a href="/#platform">Platform</a><a href="/#coverage">Coverage</a><a href="/#industries">Industries</a><a href="/#pricing">Pricing</a></>}
       {variant==="authenticated"&&<><a href="/workspace">Workspace</a><a href="/workspace?view=clients">Clients</a><Link href="/screening">New screening</Link><Link href="/account?tab=screenings">Screenings</Link>{!currentAccount&&<Link href="/account">My account</Link>}<button onClick={signOut}>Log out</button></>}
       {variant==="legal"&&<Link href="/">Back to website</Link>}
       {(variant==="public"||variant==="legal")&&authReady&&(signedIn?<><Link href="/workspace">Workspace</Link><Link href="/account">My account</Link></>:<><Link href="/login">Log in</Link>{variant==="public"&&<Link className="primary" href="/register">Create account</Link>}</>)}

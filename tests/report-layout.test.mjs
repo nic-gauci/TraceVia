@@ -26,8 +26,13 @@ test("screening reports wrap long audit data and paginate without invalid drawin
 
 test("both public samples generate readable PDFs and label incomplete coverage",()=>{
   for(const incomplete of [false,true]){
-    const pdf=buildScreeningReport(sampleScreening(incomplete));
-    const commands=pdf.internal.pages.slice(1).flat().join("\n");
+    const drawn=[];
+    const hook=["initialized",function(){const original=this.text;this.text=function(text,...args){drawn.push(...(Array.isArray(text)?text:[text]));return original.call(this,text,...args)}}];
+    jsPDF.API.events.push(hook);
+    let pdf;
+    try { pdf=buildScreeningReport(sampleScreening(incomplete)); }
+    finally { jsPDF.API.events.splice(jsPDF.API.events.indexOf(hook),1); }
+    const commands=drawn.join("\n");
     assert.match(commands,/Example Harbour Trading Ltd/);
     assert.match(commands,incomplete?/SCREENING INCOMPLETE/:/POTENTIAL NAME SIMILARITY/);
     if(incomplete){

@@ -49,7 +49,21 @@ begin
   on conflict (stripe_event_id) do nothing
   returning stripe_event_id into claimed_event;
 
-  if claimed_event is null then return false; end if;
+  if claimed_event is null then
+    -- A previously confirmed payment may predate receipt metadata. Enrich only
+    -- its existing ledger entry while preserving the original credit grant.
+    if p_grant_credits and p_organisation_id is not null then
+      update public.credit_ledger
+      set plan_id = coalesce(plan_id, p_plan_id),
+          amount_paid_cents = coalesce(amount_paid_cents, p_amount_paid_cents),
+          currency = coalesce(currency, normalised_currency),
+          payment_status = coalesce(payment_status, 'paid')
+      where organisation_id = p_organisation_id
+        and external_reference = p_event_id
+        and entry_type in ('purchase', 'bundle', 'subscription');
+    end if;
+    return false;
+  end if;
   if p_organisation_id is null then return true; end if;
 
   select credits,billing_mode into plan_credits,plan_mode

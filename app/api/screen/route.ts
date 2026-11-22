@@ -1,3 +1,4 @@
+import { activeWorkspaceMembership } from "../../lib/workspace-membership";
 import { NextRequest, NextResponse } from "next/server";
 import jsonpack from "jsonpack";
 import { getBearerToken, getSupabaseAdmin, getSupabaseForToken } from "../../lib/supabase-server";
@@ -19,7 +20,7 @@ const UN_SOURCE_MAX_AGE_MS = 72 * 60 * 60 * 1000;
 const MT_API = "https://assetrecovery.mt/wp-admin/admin-ajax.php";
 const MT_PAGE = "https://assetrecovery.mt/court-orders/";
 type Match = { source:string; sourceClass:string; name:string; type:string; confidence:number; detail:string; meta:string[]; href:string; aliases?:string[]; dateOfBirth?:string; nationalities?:string[]; identificationNumbers?:string[]; matchReason?:string; legalBasis?:string };
-type SourceResult = { key:string; name:string; status:"complete"|"unavailable"|"review"; count:number; checkedAt:string; message?:string; sourceUrl?:string; version?:string; lastUpdated?:string; licence?:string };
+type SourceResult = { key:string; name:string; status:"complete"|"unavailable"|"review"; count:number; checkedAt:string; message?:string; sourceUrl?:string; version?:string; lastUpdated?:string; snapshotDownloads?:{consolidated:string;journal:string}; licence?:string };
 type EUTrackerSubject = { id:string; subjectType?:string; date?:string; identity?:Array<{ firstName?:string; middleName?:string; lastName?:string; wholeName?:string; function?:string }>; origin?:{ birthDate?:string; countryDescription?:string; city?:string }; nationality?:string[]; regime?:string; financialSanction?:{ title?:string; url?:string }; travelBan?:unknown; remarks?:string };
 let euTrackerCache:{ subjects:EUTrackerSubject[]; at:number; updatedAt:string }|undefined, euConsolidatedCache:{csv:string;at:number;version:string;lastUpdated:string}|undefined, euJournalCache:{dataset:EUOfficialJournalDataset;at:number;version:string;lastUpdated:string}|undefined, unCache:{ text:string; at:number }|undefined;
 const CACHE_MS = 15 * 60 * 1000;
@@ -74,7 +75,7 @@ async function screenEU(query:string,subjectType:"person"|"business"){
       href:match.legalUrl,aliases:match.aliases,dateOfBirth:match.dateOfBirth,nationalities:match.nationalities,identificationNumbers:match.identificationNumbers,matchReason:match.matchReason,legalBasis:match.legalBasis,
     }));
     const known=new Set(found.map(match=>`${norm(match.name)}:${match.legalBasis||""}`));for(const match of officialJournalMatches){const key=`${norm(match.name)}:${match.legalBasis||""}`;if(!known.has(key)){known.add(key);found.push(match)}}
-    return{matches:found,source:{key:"EU",name:"European Union",status:"complete",count:found.length,checkedAt,sourceUrl:EU_CONSOLIDATED_PAGE,version:`consolidated:${snapshot.version};official-journal:${journal.version}`,lastUpdated:[screened.generationDate||snapshot.lastUpdated,journal.lastUpdated].sort().at(-1),licence:"European Commission reuse policy; Official Journal text prevails",message:`European Commission Consolidated Financial Sanctions List checked (${screened.rowCount} rows), plus ${journal.dataset.entries.length} legal designations extracted dataset-wide from ${journal.dataset.acts} recent Official Journal acts. Potential matches require manual current-status review.`} satisfies SourceResult};
+    return{matches:found,source:{key:"EU",name:"European Union",status:"complete",count:found.length,checkedAt,sourceUrl:EU_CONSOLIDATED_PAGE,version:`consolidated:${snapshot.version};official-journal:${journal.version}`,snapshotDownloads:{consolidated:snapshot.lastUpdated,journal:journal.lastUpdated},licence:"European Commission reuse policy; Official Journal text prevails",message:`European Commission Consolidated Financial Sanctions List checked (${screened.rowCount} rows), plus ${journal.dataset.entries.length} legal designations extracted dataset-wide from ${journal.dataset.acts} recent Official Journal acts. Potential matches require manual current-status review.`} satisfies SourceResult};
   }catch(consolidatedError){
     const fallback:Match[]=[];
     try{
@@ -107,7 +108,7 @@ export async function POST(request:NextRequest){
   const supabase=getSupabaseForToken(token);
   const {data:{user},error:userError}=await supabase.auth.getUser(token);
   if(userError||!user)return NextResponse.json({error:"Your session has expired. Log in again."},{status:401});
-  const {data:membership,error:membershipError}=await supabase.from("organisation_members").select("organisation_id").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();
+  const {data:membership,error:membershipError}=await activeWorkspaceMembership(supabase,user.id);
   if(membershipError||!membership)return NextResponse.json({error:"Your organisation workspace is not ready. Contact support."},{status:403});
 
   const body=await request.json().catch(()=>null) as {query?:unknown;subjectType?:unknown;customerReference?:unknown;screeningPurpose?:unknown;identifiers?:unknown}|null;

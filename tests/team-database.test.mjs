@@ -1,0 +1,40 @@
+import {database,migration} from './helpers/database.mjs';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+test('team invitations enforce identity, roles, expiry, revocation, selection and removal',async()=>{
+const db=await database();
+await db.exec(await migration('20261122174511_team_invitations_workspace_selection.sql'));
+const ids=Array.from({length:4},(_,i)=>`00000000-0000-4000-8000-00000000000${i+1}`);
+for(let i=0;i<ids.length;i++)await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[ids[i],`test${i}@example.invalid`]);
+const org=(await db.query('select organisation_id from public.organisation_members where user_id=$1',[ids[0]])).rows[0].organisation_id;
+await db.exec('set role service_role');
+const call=async(actor,action,data,orgId=org)=>(await db.query('select public.team_workspace_action($1,$2,$3,$4::jsonb) as value',[actor,orgId,action,JSON.stringify(data)])).rows[0].value;
+const reject=async(fn,pattern)=>assert.rejects(fn,pattern);
+let invite=await call(ids[0],'invite',{email:'test1@example.invalid',role:'reviewer'});
+await reject(()=>call(ids[2],'accept',{invitation_id:invite.id,terms_version:'2026-11-22'}),/verified email/);
+await reject(()=>call(ids[1],'accept',{invitation_id:invite.id}),/terms/);
+await call(ids[1],'accept',{invitation_id:invite.id,terms_version:'2026-11-22'});
+assert.equal((await db.query('select organisation_id from workspace_preferences where user_id=$1',[ids[1]])).rows[0].organisation_id,org);
+await reject(()=>call(ids[1],'accept',{invitation_id:invite.id,terms_version:'2026-11-22'}),/no longer available/);
+await reject(()=>call(ids[1],'invite',{email:'test2@example.invalid',role:'admin'}),/Owner or admin/);
+await call(ids[0],'role',{user_id:ids[1],role:'admin'});
+await reject(()=>call(ids[1],'invite',{email:'test2@example.invalid',role:'admin'}),/Only the owner/);
+await reject(()=>call(ids[1],'remove',{user_id:ids[0]}),/workspace owner/);
+await reject(()=>call(ids[1],'role',{user_id:ids[1],role:'member'}),/own membership/);
+invite=await call(ids[0],'invite',{email:'test2@example.invalid',role:'member'});
+await call(ids[0],'revoke',{invitation_id:invite.id});
+await reject(()=>call(ids[2],'accept',{invitation_id:invite.id,terms_version:'2026-11-22'}),/no longer available/);
+invite=await call(ids[0],'invite',{email:'test2@example.invalid',role:'member'});
+await db.query("update team_invitations set expires_at=now()-interval '1 minute' where id=$1",[invite.id]);
+await reject(()=>call(ids[2],'accept',{invitation_id:invite.id,terms_version:'2026-11-22'}),/no longer available/);
+await call(ids[0],'remove',{user_id:ids[1]});
+await reject(()=>call(ids[1],'switch',{}),/Workspace access denied/);
+await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${ids[1]}',false);`);
+const membership=(await db.query('select * from current_workspace_membership()')).rows[0];
+assert.notEqual(membership.organisation_id,org,'suspension must stop selection of removed workspace');
+await assert.rejects(()=>db.query("select * from team_invitations"),/permission denied/);
+await assert.rejects(()=>db.query('select team_workspace_action($1,$2,$3,$4)',[ids[0],org,'switch',{}]),/permission denied/);
+
+await db.close();
+
+});

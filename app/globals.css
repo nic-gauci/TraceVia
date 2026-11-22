@@ -906,3 +906,121 @@ html[data-theme="light"] body .betaCard small{color:var(--theme-muted)}
 html[data-theme="dark"] body :is(.authOptions button,.sourceRegister a){color:var(--ui-accent)!important}
 
 #main-content:focus-visible{outline:2px solid var(--ui-focus);outline-offset:6px;border-radius:3px}
+
+/* Keep review drafts visibly separate from the saved PDF record. */
+.resultReviewEditor fieldset.reviewFields,.reviewEditor fieldset.reviewFields{min-width:0;margin-inline:0;padding:0;border:0}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.reportDraftNotice{max-width:390px;margin:0;color:var(--theme-text);font-size:.875rem;line-height:1.5;text-align:right}
+.reportDraftNotice button{padding:0;border:0;background:none;color:var(--ui-accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.retryScreening{min-height:44px;margin-top:14px;padding:9px 16px;border:1px solid var(--theme-line);border-radius:8px;background:var(--theme-surface);color:var(--theme-text);font:inherit;font-weight:650;cursor:pointer}
+.resultHero .export:disabled,.retryScreening:disabled,.anotherScreening:disabled{cursor:not-allowed;opacity:.6}
+@media(max-width:800px){.reportDraftNotice{max-width:none;text-align:left}}
+
+/* Screening results are a working record: keep long names and actions compact. */
+.softwareContent .resultHero{padding-top:32px;padding-bottom:28px}
+.resultHeroInner{gap:24px;align-items:start}
+.resultIdentity h1{margin-block:16px;font-size:clamp(1.75rem,3vw,2.5rem);line-height:1.15;letter-spacing:-.035em;overflow-wrap:anywhere}
+.resultHero .resultActionArea{align-self:center}
+.resultHero .resultMetrics{margin-top:0}
+@media(max-width:1050px){.resultHeroInner{grid-template-columns:1fr}.resultHero .resultActionArea{justify-items:start}.reportDraftNotice{text-align:left}}
+
+/* The sidebar keeps its dark surface in both themes. */
+html[data-theme] body .softwareNav a { color: var(--brand-sand); }
+html[data-theme] body .softwareNav a:hover,
+html[data-theme] body .softwareNav a[aria-current="page"] { color: #fffdf8; }
+.resultReviewToggle > b { color: var(--ui-accent); font-size: .875rem; }
+.workspaceLoading { padding: var(--ui-gutter); color: var(--theme-text); }
+.workspaceLoading h1 { margin: 12px 0; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 650; }
+.workspaceLoading p { color: var(--theme-muted); line-height: 1.6; }
+.workspaceLoadingCards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
+.workspaceLoadingCards span { height: 140px; border: 1px solid var(--theme-line); border-radius: 12px; background: var(--theme-soft); }
+.workspaceLoading button { margin-top: 16px; padding: 10px 18px; border-radius: 8px; background: var(--brand-button); color: var(--brand-charcoal); cursor: pointer; }
+@media(max-width:700px) { .workspaceLoadingCards { grid-template-columns: 1fr; } .workspaceLoadingCards span { height: 90px; } }
+
+/* Shared surface depth keeps the charcoal and sand palette continuous. */
+:root {
+  --surface-wash: linear-gradient(145deg, #ffffffb8, #ffffff00 58%);
+  --ambient-wash: radial-gradient(ellipse at 6% 0%, #d8cbb340, transparent 50%), radial-gradient(ellipse at 100% 65%, #be98711a, transparent 55%);
+  --panel-shadow: 0 1px 2px #342b1c08, 0 8px 24px #342b1c08, 0 24px 60px -34px #342b1c30, inset 0 1px 0 #ffffffc2;
+  --panel-edge: #c9bda652;
+}
+html[data-theme="dark"] {
+  --surface-wash: linear-gradient(145deg, #d8cbb30b, #ffffff00 60%);
+  --ambient-wash: radial-gradient(ellipse at 6% 0%, #d8cbb30c, transparent 50%), radial-gradient(ellipse at 100% 65%, #be987109, transparent 55%);
+  --panel-shadow: 0 1px 3px #00000038, 0 12px 32px -12px #00000050, 0 30px 60px -38px #00000080, inset 0 1px 0 #ffffff08;
+  --panel-edge: #d8cbb32b;
+}
+html[data-theme] body :is(.dashboardPage, .workspacePage, .reportPage, .screeningWorkArea, .authPage, .resetPage, .legalPage) {
+  background-color: var(--theme-bg) !important;
+  background-image: var(--ambient-wash);
+}
+html[data-theme] body :is(.dashboardPanel, .dashboardStats article, .workspaceCard, .resultSection, .resultMetrics article, .screenCard, .authCard, .resetCard, .legalSummary article, .publicPricing article, .platformGrid article:not(.featurePrimary), .industryGrid article) {
+  background-image: var(--surface-wash) !important;
+  box-shadow: var(--panel-shadow) !important;
+}
+html[data-theme] body :is(.dashboardPanel, .workspaceCard, .screenCard, .authCard, .resetCard) {
+  border-color: var(--panel-edge) !important;
+}
+html[data-theme] body .softwareHeader {
+  background-image: var(--surface-wash);
+  box-shadow: 0 1px 0 var(--theme-line), 0 8px 28px -18px #00000038;
+}
+html[data-theme] body .softwareNav {
+  background-image: linear-gradient(165deg, #d8cbb30b, transparent 45%, #00000012);
+  box-shadow: inset -1px 0 0 #d8cbb312, 8px 0 28px -22px #00000050;
+}
+html[data-theme] body .softwareNav a[aria-current="page"] {
+  background-image: linear-gradient(110deg, #d8cbb312, transparent);
+  box-shadow: inset 0 1px 0 #ffffff0a, 0 3px 10px #0000001a;
+}
+.homePage :is(.platformSection, .coverageSection, .industrySection, .pricingSection) {
+  background-image: var(--ambient-wash);
+}
+html[data-theme] body :is(.kycHero, .authStory, .resultHero, .legalHero, .finalCta) {
+  background-image: radial-gradient(ellipse at 85% 0%, #be987120, transparent 60%), linear-gradient(150deg, #ffffff04, #00000014);
+}
+html[data-theme] body .resultCanvas {
+  background-image: linear-gradient(to bottom, #be98710a, transparent 180px), var(--ambient-wash);
+}
+html[data-theme] body :is(.workspacePrimary, .headerCta, .authSubmit, .kycSearch > button, .resultHero .export, .reviewActions button, .settingsForm > button) {
+  box-shadow: inset 0 1px 0 #ffffff24, 0 2px 4px #342b1c14, 0 8px 18px -10px #342b1c50;
+}
+html[data-theme] body :is(.workspacePrimary, .headerCta, .authSubmit, .kycSearch > button, .resultHero .export):hover:not(:disabled) {
+  box-shadow: inset 0 1px 0 #ffffff38, 0 3px 6px #342b1c18, 0 10px 22px -10px #342b1c60;
+}
+@media print {
+  html[data-theme] body :is(.dashboardPage, .workspacePage, .reportPage, .resultCanvas) { background-image: none !important; }
+  html[data-theme] body :is(.dashboardPanel, .workspaceCard, .resultSection, .resultMetrics article) { background-image: none !important; box-shadow: none !important; }
+}
+
+html[data-theme] body .homePage :is(.platformSection, .coverageSection, .industrySection) {
+  background-color: var(--theme-bg) !important;
+}
+.homePage .kycHero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 64px;
+  background: linear-gradient(to bottom, transparent, var(--theme-bg));
+  pointer-events: none;
+}
+.homePage .pricingSection { position: relative; }
+.homePage .pricingSection::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 56px;
+  background: linear-gradient(to bottom, var(--theme-bg), transparent);
+  pointer-events: none;
+}
+@media(max-width:700px) { .homePage .kycHero::after { height: 40px; } }
+
+.datasetReference summary { cursor:pointer; text-decoration:underline; text-underline-offset:3px; font-size:14px; }
+.datasetReference code { display:block; white-space:normal; overflow-wrap:anywhere; padding-top:10px; font-size:13px; line-height:1.6; }
+.healthGrid article.checking > div:first-child i { background:var(--ui-muted); box-shadow:none; }
+
+.homePage > section[id] { scroll-margin-top:110px; }
+
+.teamMemberActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.teamMember{flex-wrap:wrap}.teamMemberActions button,.teamRemovePrompt button,.teamInvitation button{min-height:44px;border:1px solid var(--theme-line);border-radius:8px;padding:10px 16px;background:var(--theme-bg);color:var(--theme-text);cursor:pointer;font:inherit}.teamRemovePrompt{flex-basis:100%;padding:16px;border:1px solid var(--theme-line);border-radius:8px}.teamRemovePrompt button+button{margin-left:10px}.teamInvitation{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 0;border-bottom:1px solid var(--theme-line)}.teamInvitation small{display:block;margin-top:6px}.teamInviteForm{margin:18px 0 28px}.workspacePicker{display:grid;gap:8px;margin-bottom:20px}.workspacePicker select{padding:10px;font:inherit;min-height:44px;border:1px solid var(--theme-line);border-radius:7px;background:var(--theme-bg);color:var(--theme-text)}
+
+.retentionPreview {grid-column:1/-1}.retentionTable {width:100%;border-collapse:collapse;text-align:left;font-size:14px}.retentionTable th,.retentionTable td {padding:12px;border-bottom:1px solid var(--theme-line);vertical-align:top}.retentionTable a{text-decoration:underline;text-underline-offset:3px}.retentionPreview textarea{width:100%;padding:12px;font:inherit;border:1px solid var(--theme-line);border-radius:7px;background:var(--theme-bg);color:var(--theme-text)}

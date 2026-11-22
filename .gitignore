@@ -46,3 +46,6 @@ next-env.d.ts
 
 # Local account recovery material
 /stripe_backup_code.txt
+
+# TypeScript build cache
+*.tsbuildinfo

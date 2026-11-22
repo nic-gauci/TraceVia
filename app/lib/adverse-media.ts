@@ -6,6 +6,7 @@ export type AdverseMediaResult =
 export async function searchAdverseMedia(name: string, apiKey: string): Promise<WebArticle[]> {
   const url = new URL("https://api.search.brave.com/res/v1/web/search");
   const phrase = name.replace(/["\u0000-\u001f]/g, " ").trim();
+  if (!phrase) return [];
   url.search = new URLSearchParams({
     q: `"${phrase}" (fraud OR "money laundering" OR "financial crime")`,
     count: "10",
@@ -22,14 +23,23 @@ export async function searchAdverseMedia(name: string, apiKey: string): Promise<
   if (!response.ok) throw new Error("Web search provider unavailable.");
 
   const payload = await response.json() as {
-    web?: { results?: Array<{ title?: string; url?: string; page_age?: string }> };
+    web?: { results?: Array<{ title?: string; description?: string; url?: string; page_age?: string }> };
     type?: string;
   };
   if (payload?.type !== "search") throw new Error("Unexpected web search response.");
 
+  // Providers can relax a quoted query and return broad topic pages. Only surface
+  // candidates whose returned title or excerpt actually mentions the saved name.
+  // This is relevance filtering, never identity verification or a clear result.
+  const normalise=(text:string)=>text.replace(/<[^>]*>/g," ").replace(/&amp;/gi,"&")
+    .normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const subject=normalise(phrase);
+  if(!subject)return [];
+  const mentionsSubject=(text:unknown)=>typeof text==="string"&&` ${normalise(text)} `.includes(` ${subject} `);
   const articles = new Map<string, WebArticle>();
   for (const result of payload.web?.results ?? []) {
     if (typeof result?.title !== "string" || !result.title.trim() || typeof result.url !== "string") continue;
+    if (!mentionsSubject(result.title) && !mentionsSubject(result.description)) continue;
     let link: URL;
     try {
       link = new URL(result.url);

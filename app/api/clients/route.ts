@@ -2,8 +2,10 @@ import { clientContext,clientFailure,ClientError,mutateClient,limitedBody } from
 import { validateClient,validateItem,uuid,textValue,clientStages } from "../../lib/clients";
 export const dynamic="force-dynamic";
 const respond=(body:unknown)=>Response.json(body,{headers:{"Cache-Control":"no-store"}});
-async function list(context:Awaited<ReturnType<typeof clientContext>>,search="",page=0){
+async function list(context:Awaited<ReturnType<typeof clientContext>>,search="",page=0,scope="active"){
   let query=context.db.from("clients").select("*",{count:"exact"}).eq("organisation_id",context.org).order("updated_at",{ascending:false}).range(page*25,page*25+24);
+  if(scope==="active")query=query.neq("stage","archived");
+  else if(scope==="archived")query=query.eq("stage","archived");
   if(search)query=query.ilike("name",`%${search.replace(/[\\%_]/g,"\\$&")}%`);
   const {data,error,count}=await query;if(error)throw error;
   const {data:tasks,error:taskError}=await context.db.from("client_items").select("*,clients(name)").eq("organisation_id",context.org).in("kind",["task","request"]).eq("status","open").order("due_at",{nullsFirst:false}).limit(100);
@@ -16,7 +18,7 @@ async function list(context:Awaited<ReturnType<typeof clientContext>>,search="",
 }
 export async function GET(request:Request){try{
   const context=await clientContext(request);const clientId=new URL(request.url).searchParams.get("client");
-  if(!clientId)return await list(context);
+  if(!clientId)return await list(context,"",0,new URL(request.url).searchParams.get("scope")||"active");
   try{uuid(clientId)}catch{throw new ClientError("Invalid client reference.")}
   const {db,org}=context;
   const [{data:client,error},{data:items,error:ie},{data:documents,error:de},{data:links,error:le},{data:events,error:ae},{data:available,error:se}]=await Promise.all([
@@ -38,7 +40,7 @@ export async function POST(request:Request){try{
   const action=String(body.action);const context=await clientContext(request,action!=="search");
   if(action==="search"){
     let search:string;try{search=textValue(body.search,"Search",120)}catch{throw new ClientError("Search must be text of 120 characters or fewer.")}
-    return await list(context,search,Math.max(0,Math.min(10000,Math.floor(Number(body.page)||0))));
+    return await list(context,search,Math.max(0,Math.min(10000,Math.floor(Number(body.page)||0))),["active","archived","all"].includes(String(body.scope))?String(body.scope):"active");
   }
   let data:unknown;
   try{

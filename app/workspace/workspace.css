@@ -82,3 +82,54 @@ html[data-theme="dark"] .workspacePage{--ws-muted:#c9c6c0}
   .workspaceTitle{gap:10px}
   .workspaceCardHeading{margin-bottom:12px}
 }
+
+.workspacePage select {
+  appearance: none;
+  min-height: 44px;
+  padding: 10px 40px 10px 12px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ws-muted) 50%), linear-gradient(135deg, var(--ws-muted) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.workspaceForm small a { text-decoration: underline; text-underline-offset: 3px; }
+
+.clientGuide summary {
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--ws-text);
+}
+.clientGuide[open] summary { margin-bottom: 16px; }
+.clientGuide > p { margin: 0 0 20px; }
+.clientGuideSteps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.clientGuideSteps > div { min-width: 0; padding-inline-start: 16px; border-inline-start: 2px solid var(--ws-border); }
+.clientGuideSteps h3 { margin: 0 0 8px; font-size: 16px; font-weight: 650; }
+.clientGuideSteps p { margin: 0; font-size: 14px; line-height: 1.65; }
+.clientGuide .clientGuideTip { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--ws-border); font-size: 14px; }
+.clientGuideTip a { color: var(--ws-accent); text-decoration: underline; text-underline-offset: 3px; }
+.clientNextStep { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.clientNextStep p { margin: 0; }
+.clientNextStep > a { flex-shrink: 0; }
+@media(max-width:760px) {
+  .clientGuideSteps { grid-template-columns: 1fr; gap: 20px; }
+  .clientNextStep { align-items: flex-start; flex-direction: column; }
+}
+.clientGuide summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; list-style: none; min-height: 44px; }
+.clientGuide summary::-webkit-details-marker { display: none; }
+.clientGuide summary::after { content: "Show guide"; flex-shrink: 0; padding: 8px 12px; border: 1px solid var(--ws-border); border-radius: 7px; font-size: 13px; font-weight: 650; }
+.clientGuide[open] summary::after { content: "Hide guide"; }
+
+/* Keep the instructions and controls readable across client workflows. */
+.workspacePage :is(.clientTabs button,.clientTimeline span) { text-transform: none; }
+.clientArchive summary { cursor: pointer; font-size: 15px; font-weight: 650; min-height: 28px; }
+.clientArchive[open] summary { margin-bottom: 12px; }
+.clientArchive .workspaceForm { margin-top: 16px; }
+.clientScope { display: grid; gap: 4px; flex-shrink: 0; font-size: 13px; color: var(--ws-muted); }
+.clientSearch { align-items: end; flex-wrap: wrap; }
+.clientSearch > input { flex: 1 1 220px; width: auto; }
+.clientSearch > button { min-height: 46px; }
+.clientListEmpty { padding: 16px 0; border-bottom: 1px solid var(--ws-border); }
+@media(max-width:600px) { .clientScope { width:100%; } .clientSearch > input { flex-basis:auto; width:100%; } }
+
+.clientHeaderActions { display:flex; flex-wrap:wrap; gap:10px; }

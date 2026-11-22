@@ -1,3 +1,4 @@
+import { activeWorkspaceMembership } from "../../../lib/workspace-membership";
 import { NextRequest, NextResponse } from "next/server";
 import { getBearerToken, getSupabaseAdmin, getSupabaseForToken } from "../../../lib/supabase-server";
 import { stripePrices, stripeRead } from "../../../lib/stripe";
@@ -29,7 +30,7 @@ export async function POST(request:NextRequest){
     const {sessionId}=await request.json() as {sessionId?:string};
     if(!sessionId?.startsWith("cs_"))return NextResponse.json({error:"The checkout reference is invalid."},{status:400});
 
-    const {data:membership}=await supabase.from("organisation_members").select("organisation_id").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();
+    const {data:membership}=await activeWorkspaceMembership(supabase,user.id);
     if(!membership)return NextResponse.json({error:"Your organisation could not be found."},{status:403});
 
     const session=await stripeRead(`checkout/sessions/${encodeURIComponent(sessionId)}`) as CheckoutSession;
@@ -57,7 +58,7 @@ export async function POST(request:NextRequest){
       p_subscription_status:subscriptionStatus,
       p_current_period_end:currentPeriodEnd,
       p_grant_credits:true,
-      p_amount_paid_cents:session.amount_total||null,
+      p_amount_paid_cents:session.amount_total??null,
       p_currency:(session.currency||"").toUpperCase()||null,
     });
     if(isMissingStripeV2Function(error)){
@@ -75,6 +76,6 @@ export async function POST(request:NextRequest){
     }
     if(error)throw error;
     const {data:plan}=await admin.from("plans").select("name,credits,price_cents").eq("id",planId).single();
-    return NextResponse.json({purchase:{planName:plan?.name||"ClearCheck plan",credits:plan?.credits||0,amount:session.amount_total||plan?.price_cents||0,currency:(session.currency||"eur").toUpperCase()},alreadyProcessed:processed===false});
+    return NextResponse.json({purchase:{planName:plan?.name||"ClearCheck plan",credits:plan?.credits||0,amount:session.amount_total??plan?.price_cents??0,currency:(session.currency||"eur").toUpperCase()},alreadyProcessed:processed===false});
   }catch(error){const incidentId=logServerError("billing.confirm",error);return NextResponse.json({error:"The payment could not be confirmed yet. No duplicate credits will be issued when you retry.",incidentId},{status:503})}
 }
