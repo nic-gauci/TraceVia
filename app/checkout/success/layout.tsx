@@ -1,3 +1,3 @@
 import type { Metadata } from "next";
-export const metadata:Metadata={title:"Purchase confirmation — ClearCheck",description:"Confirm a ClearCheck credit purchase."};
+export const metadata:Metadata={title:"Purchase confirmation — Tracevia",description:"Confirm a Tracevia credit purchase."};
 export default function CheckoutSuccessLayout({children}:{children:React.ReactNode}){return children}

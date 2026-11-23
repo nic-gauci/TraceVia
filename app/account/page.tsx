@@ -211,7 +211,7 @@ export default function AccountPage(){
     const labels={access:"a copy of your account data",correction:"correction of personal data",deletion:"account-data deletion"};
     if(!organisation||!user||!window.confirm(`Submit a formal request for ${labels[requestType]}? Screening records may need to be retained where law requires.`))return;
     setBusy(requestType);setError("");setNotice("");
-    const {error:requestError}=await getSupabaseBrowserClient().from("data_deletion_requests").insert({organisation_id:organisation.id,requested_by:user.id,request_type:requestType,reason:"Requested from ClearCheck account settings"});
+    const {error:requestError}=await getSupabaseBrowserClient().from("data_deletion_requests").insert({organisation_id:organisation.id,requested_by:user.id,request_type:requestType,reason:"Requested from Tracevia account settings"});
     if(requestError)setError(requestError.message);else setNotice(`Your ${requestType} request has been recorded for privacy review.`);setBusy("");
   }
 
@@ -332,14 +332,14 @@ export default function AccountPage(){
       status:purchase.payment_status||"Paid",
       purchasedAt:purchase.created_at,
       reference:purchase.external_reference,
-      organisationName:organisation?.name||"ClearCheck customer",
+      organisationName:organisation?.name||"Tracevia customer",
       billingEmail:organisation?.billing_email||user?.email||"",
     });
   }
 
   if(loading||!user)return <WorkspaceLoading section={activeTab==="overview"?"overview":activeTab==="screenings"?"history":activeTab}/>;
-  if(!organisation)return <WorkspaceShell section="overview"><main className="dashboardPage"><section className="workspaceSetupError"><span>WORKSPACE SETUP REQUIRED</span><h1 id="main-content" tabIndex={-1}>{error?"Your workspace could not be loaded":"No active organisation workspace was found"}</h1><p>{error||"Registration may still be completing, or your membership may have been removed. Try again after confirming your email. If the problem continues, use the support contact provided by your ClearCheck administrator."}</p><div><button type="button" onClick={()=>window.location.reload()}>Try again</button><Link href="/">Return to ClearCheck</Link></div></section></main></WorkspaceShell>;
-  const name=profile?.display_name||user.user_metadata?.full_name||user.email?.split("@")[0]||"ClearCheck user";
+  if(!organisation)return <WorkspaceShell section="overview"><main className="dashboardPage"><section className="workspaceSetupError"><span>WORKSPACE SETUP REQUIRED</span><h1 id="main-content" tabIndex={-1}>{error?"Your workspace could not be loaded":"No active organisation workspace was found"}</h1><p>{error||"Registration may still be completing, or your membership may have been removed. Try again after confirming your email. If the problem continues, use the support contact provided by your Tracevia administrator."}</p><div><button type="button" onClick={()=>window.location.reload()}>Try again</button><Link href="/">Return to Tracevia</Link></div></section></main></WorkspaceShell>;
+  const name=profile?.display_name||user.user_metadata?.full_name||user.email?.split("@")[0]||"Tracevia user";
   const canManageBilling=role==="owner"||role==="admin";
   const canReview=canManageBilling||role==="reviewer";
   const purchasePlan=(purchase:LedgerEntry)=>plans.find(plan=>plan.id===purchase.plan_id)||plans.find(plan=>plan.credits===purchase.amount&&((purchase.entry_type==="subscription"&&plan.billing_mode==="monthly")||(purchase.entry_type==="bundle"&&plan.billing_mode==="bundle")||(purchase.entry_type==="purchase"&&plan.billing_mode==="single")));
@@ -404,6 +404,6 @@ export default function AccountPage(){
         <section className="dashboardPanel purchasePanel" id="purchase-history"><div className="panelHeading"><div><span>PURCHASE HISTORY</span><h2>Payments &amp; credits</h2><p>Completed purchases for this organisation.</p></div></div>{purchases.length?<div className="purchaseTable"><div className="purchaseRow purchaseLabels"><span>Plan</span><span>Date</span><span>Credits</span><span>Amount</span><span>Status</span><span>Receipt</span></div>{purchases.map(purchase=>{const plan=purchasePlan(purchase),amount=purchase.amount_paid_cents,currency=purchase.currency||"EUR";return <div className="purchaseRow" key={purchase.external_reference||purchase.created_at}><span><b>{plan?.name||"Credit purchase"}</b></span><span>{new Date(purchase.created_at).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}</span><span>+{purchase.amount}</span><span>{amount==null?"Not recorded":`${currency} ${(amount/100).toFixed(2)}`}</span><span><i className="statusDot"/>{purchase.payment_status||"Paid"}</span><span><button className="invoiceButton" onClick={()=>downloadReceipt(purchase,plan)} aria-label={`Download receipt for ${plan?.name||"credit purchase"}`}>Download receipt <b>↓</b></button></span></div>})}</div>:<div className="emptyPurchases"><h3>No purchases yet</h3><p>Your completed payments will appear here automatically.</p></div>}</section>
       </div>}
     </section>
-    <footer className="dashboardFooter"><span>© 2026 ClearCheck <small>Private beta · Operator identity pending launch approval</small></span><div><Link href="/providers">Data sources</Link><Link href="/privacy">Privacy</Link><Link href="/cookies">Cookies</Link><Link href="/terms#refunds">Refunds</Link><Link href="/terms">Terms</Link><Link href="/security">Security</Link></div></footer>
+    <footer className="dashboardFooter"><span>© 2026 Tracevia <small>Private beta · Operator identity pending launch approval</small></span><div><Link href="/providers">Data sources</Link><Link href="/privacy">Privacy</Link><Link href="/cookies">Cookies</Link><Link href="/terms#refunds">Refunds</Link><Link href="/terms">Terms</Link><Link href="/security">Security</Link></div></footer>
   </main></WorkspaceShell>;
 }

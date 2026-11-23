@@ -115,6 +115,7 @@ export default function ScreeningPage(){
 
   useEffect(()=>{
     if(!screeningId)return;
+    setAdverseMedia({status:"loading"});
     const controller=new AbortController();
 
     async function loadAdverseMedia(){
@@ -144,6 +145,7 @@ export default function ScreeningPage(){
     const clean=query.trim();
     if(!clean)return;
     if(!user){window.location.assign("/login?returnTo=/screening");return}
+    if(!canReview){setError("Your workspace access is read only. Ask an owner or admin for a reviewer role to run screenings.");return}
     setLoading(true);setError("");
     try{
       const {data:{session}}=await getSupabaseBrowserClient().auth.getSession();
@@ -271,7 +273,7 @@ export default function ScreeningPage(){
           <span className="caseDisclosureOpen">Hide case details</span>
           <span className="caseDisclosureHint">Optional</span>
         </summary><div className="screeningContext"><label>Customer / case reference <span>Optional</span><input value={customerReference} maxLength={120} onChange={event=>setCustomerReference(event.target.value)} placeholder="Your internal reference"/></label><label>Screening purpose <span>Optional</span><input value={screeningPurpose} maxLength={500} onChange={event=>setScreeningPurpose(event.target.value)} placeholder="Onboarding, periodic review…"/></label><label>{subjectType==="person"?"Date of birth":"Country of incorporation"} <span>Optional</span><input type={subjectType==="person"?"date":"text"} value={subjectType==="person"?dateOfBirth:country} onChange={event=>subjectType==="person"?setDateOfBirth(event.target.value):setCountry(event.target.value)}/></label>{subjectType==="person"&&<label>Nationality <span>Optional</span><input value={nationality} onChange={event=>setNationality(event.target.value)}/></label>}<label>{subjectType==="person"?"Identification number":"Registration number"} <span>Optional</span><input value={identificationNumber} onChange={event=>setIdentificationNumber(event.target.value)}/></label></div></details>
-        <p className="nameOnlyWarning">Automated matching is name-led. Identifiers are recorded to support the required human comparison.</p><button type="submit" disabled={loading||!authReady||credits===0}>{loading?(openingSaved?"Opening saved screening…":"Checking official sources…"):credits===0?"No credits remaining":"Run screening · up to 1 credit"}<span>→</span></button>
+        <p className="nameOnlyWarning">Automated matching is name-led. Identifiers are recorded to support the required human comparison.</p><button type="submit" disabled={loading||!authReady||!canReview||credits===0}>{loading?(openingSaved?"Opening saved screening…":"Checking official sources…"):authReady&&user&&!canReview?"Read-only access":credits===0?"No credits remaining":"Run screening · up to 1 credit"}<span>→</span></button>
       </form>
       <div className="screenCardMeta"><span><b>PRIVATE BETA</b> Complete checks use one credit. Incomplete checks are saved free.</span><span>{credits===null?"Usually 20–40 seconds":`${credits} credit${credits===1?"":"s"} remaining`}</span></div>
       {loading&&<div className="screenProgress"><i/><span>{openingSaved?"Opening the saved result. Official sources are not re-run and no credit is used.":"Checking EU, UN and Malta sources. Your result will be saved automatically."}</span></div>}
@@ -284,7 +286,7 @@ export default function ScreeningPage(){
     <section className={`resultHero ${resultState}`}>
       <div className="resultHeroInner">
         <div className="resultIdentity"><div className="resultStateLine"><span className="resultEyebrow">SCREENING RESULT</span><span className="resultStateBadge"><i/>{resultTitle}</span></div><h1 id="main-content" tabIndex={-1}>{screened}</h1><div className="resultMeta"><span>{caseRef}</span><span>{screenedType==="person"?"Person":"Business or organisation"}</span><span>Checked {new Date(checkedAt).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span></div></div>
-        <div className="resultActionArea"><div className="resultActions"><button className="anotherScreening" disabled={reviewBusy||reportLoading} onClick={()=>startAnotherScreening()}>Run another screening</button><button className="export" disabled={reportLoading||reviewBusy||reviewDirty} onClick={exportReport}>{reportLoading?"Preparing PDF…":"Download PDF"} <span>↓</span></button></div>{reviewDirty&&<p className="reportDraftNotice" role="status">Unsaved review changes. <button type="button" onClick={()=>{setReviewOpen(true);document.getElementById("screening-review-editor")?.scrollIntoView({behavior:"smooth",block:"center"})}}>Save review before downloading</button></p>}{reportError&&<div className="reportActionError" role="alert">{reportError}</div>}</div>
+        <div className="resultActionArea"><div className="resultActions"><button className="anotherScreening" disabled={!canReview||reviewBusy||reportLoading} onClick={()=>startAnotherScreening()}>Run another screening</button><button className="export" disabled={reportLoading||reviewBusy||reviewDirty} onClick={exportReport}>{reportLoading?"Preparing PDF…":"Download PDF"} <span>↓</span></button></div>{reviewDirty&&<p className="reportDraftNotice" role="status">Unsaved review changes. <button type="button" onClick={()=>{setReviewOpen(true);document.getElementById("screening-review-editor")?.scrollIntoView({behavior:"smooth",block:"center"})}}>Save review before downloading</button></p>}{reportError&&<div className="reportActionError" role="alert">{reportError}</div>}</div>
         <div className="resultMetrics"><article><small>OFFICIAL SOURCES</small><strong>{completed}<span>/{officialSourceTotal}</span></strong><p>{incomplete?"Coverage is incomplete":"All required sources checked"}</p></article><article><small>POTENTIAL MATCHES</small><strong>{results.length}</strong><p>{results.length?"Manual comparison required":noMatches}</p></article><article><small>NEXT STEP</small><strong className="wordMetric">{incomplete?"Retry":results.length?"Review":"Web review"}</strong><p>{incomplete?"Complete every official source":results.length?"Compare identity details":"Complete adverse-media checks"}</p></article></div>
       </div>
     </section>
@@ -292,7 +294,7 @@ export default function ScreeningPage(){
       {clientLinkNotice&&<div className="dashboardNotice" role="status">{clientLinkNotice} <a href={`/workspace?client=${linkedClient?.id}&tab=screenings`}>Open client file →</a></div>}
       {error&&<div className="searchError">{error}</div>}
       {incomplete&&currentRecord?.credits_charged===0&&<p className="dashboardNotice">Saved to history. No credit was used.</p>}
-      <section className={`decisionPanel ${resultState}`}><div className="decisionIcon">{incomplete?"!":results.length?"!":"✓"}</div><div><span className="panelKicker">ASSESSMENT</span><h2>{incomplete?"Do not treat this result as clear":results.length?"Potential match — manual review required":"Official lists checked — continue review"}</h2><p>{incomplete?`${missingSources || "Official source coverage is incomplete."} Retry the screening before making a compliance decision.`:results.length?"A similar name was found. Compare dates of birth, nationality, identification details and the linked legal evidence before deciding whether it is the same subject.":"No matching names were found on the available official lists. Complete the web-intelligence review before closing the case."}</p>{incomplete&&<button type="button" className="retryScreening" disabled={reviewBusy||reportLoading} onClick={retryScreening}>Prepare retry</button>}</div><span className="decisionTag">{incomplete?"INCOMPLETE":results.length?`${results.length} TO REVIEW`:"WEB REVIEW"}</span></section>
+      <section className={`decisionPanel ${resultState}`}><div className="decisionIcon">{incomplete?"!":results.length?"!":"✓"}</div><div><span className="panelKicker">ASSESSMENT</span><h2>{incomplete?"Do not treat this result as clear":results.length?"Potential match — manual review required":"Official lists checked — continue review"}</h2><p>{incomplete?`${missingSources || "Official source coverage is incomplete."} Retry the screening before making a compliance decision.`:results.length?"A similar name was found. Compare dates of birth, nationality, identification details and the linked legal evidence before deciding whether it is the same subject.":"No matching names were found on the available official lists. Complete the web-intelligence review before closing the case."}</p>{incomplete&&<button type="button" className="retryScreening" disabled={!canReview||reviewBusy||reportLoading} onClick={retryScreening}>Prepare retry</button>}</div><span className="decisionTag">{incomplete?"INCOMPLETE":results.length?`${results.length} TO REVIEW`:"WEB REVIEW"}</span></section>
 
 
       {canReview&&<section className="resultSection resultReviewSection">
@@ -328,20 +330,20 @@ export default function ScreeningPage(){
               {adverseMedia.status==="disabled"&&<p>Automatic web search is disabled. Use the manual searches below.</p>}
               {adverseMedia.status==="loading"&&<p>Searching for articles…</p>}
               {adverseMedia.status==="unavailable"&&<p>Web search unavailable. Use the manual searches below.</p>}
-              {adverseMedia.status==="complete"&&!adverseMedia.articles.length&&<p>No returned titles or search excerpts mentioned this name. This does not confirm that adverse media is absent. Continue with the manual searches below.</p>}
+              {adverseMedia.status==="complete"&&!adverseMedia.articles.length&&<p>Automatic search completed. No returned titles or search excerpts mentioned the searched name or its supported variants. This does not confirm that adverse media is absent. Continue with the manual searches below.</p>}
             </div>
             {adverseMedia.status==="complete"&&adverseMedia.articles.length>0&&<>
-              <h3>Web results</h3><p>These are fresh web results. They are not part of the saved official-source snapshot or PDF.</p>
-              <p>Open the original page to check whether it refers to the subject.</p>
+              <h3>Possible name mentions</h3><p>These are fresh web results. They are not part of the saved official-source snapshot or PDF.</p>
+              <p>Full names and, for people with middle names, first-and-last-name variants are searched. Open each original page and compare identifiers; a name mention is not a verified identity match.</p>
               <ul>{adverseMedia.articles.map(article=><li key={article.url}>
                 <a href={article.url} target="_blank" rel="noopener noreferrer">{article.title}</a>
-                <small>{article.publisher}{article.date&&<> · Page date <time dateTime={article.date}>{article.date}</time></>}</small>
+                <small>{article.matchedName&&<>Possible shorter-name mention: {article.matchedName} · </>}{article.publisher}{article.date&&<> · Page date <time dateTime={article.date}>{article.date}</time></>}</small>
               </li>)}</ul>
             </>}
             <h3>Manual searches</h3>
           </div>
           <div className="webLinkGrid">{webSearches.map(w=><a href={w.href} target="_blank" rel="noopener noreferrer" key={w.term}><span>↗</span><div><strong>{w.label}</strong><small>{w.query}</small></div><b>Open external search</b></a>)}</div><p className="webNote">External results are dynamic, may concern another person with the same name and are not proof of wrongdoing. Retain relevant evidence separately.</p></div>}</div></section>}
-      <div className="resultNotice"><span>i</span><p><strong>ClearCheck supports human review; it does not make a legal determination.</strong> Verify potential matches using official evidence and reliable identifiers before taking action.</p></div>
+      <div className="resultNotice"><span>i</span><p><strong>Tracevia supports human review; it does not make a legal determination.</strong> Verify potential matches using official evidence and reliable identifiers before taking action.</p></div>
     </div>
     </section>
   </main></WorkspaceShell>;

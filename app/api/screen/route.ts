@@ -27,7 +27,7 @@ const CACHE_MS = 15 * 60 * 1000;
 
 function norm(v:string){return normalizeName(v)}
 function score(candidate:string, query:string){return matchNames([candidate],query).confidence}
-async function fetchText(url:string,options?:RequestInit){const response=await fetch(url,{...options,cache:"no-store",signal:AbortSignal.timeout(35000),headers:{"User-Agent":"ClearCheck/1.0 official-list-screening",...(options?.headers||{})}});if(!response.ok)throw new Error(`Source returned ${response.status}`);return response.text()}
+async function fetchText(url:string,options?:RequestInit){const response=await fetch(url,{...options,cache:"no-store",signal:AbortSignal.timeout(35000),headers:{"User-Agent":"Tracevia/1.0 official-list-screening",...(options?.headers||{})}});if(!response.ok)throw new Error(`Source returned ${response.status}`);return response.text()}
 async function loadEUConsolidated(){
   if(euConsolidatedCache&&Date.now()-euConsolidatedCache.at<CACHE_MS)return euConsolidatedCache;
   const admin=getSupabaseAdmin(),{data:snapshot,error}=await admin.from("source_snapshots").select("storage_bucket,storage_path,checksum_sha256,row_count,refreshed_at,status,error_message").eq("source_key",EU_SOURCE_KEY).maybeSingle();
@@ -110,6 +110,8 @@ export async function POST(request:NextRequest){
   if(userError||!user)return NextResponse.json({error:"Your session has expired. Log in again."},{status:401});
   const {data:membership,error:membershipError}=await activeWorkspaceMembership(supabase,user.id);
   if(membershipError||!membership)return NextResponse.json({error:"Your organisation workspace is not ready. Contact support."},{status:403});
+
+  if(!["owner","admin","reviewer"].includes(membership.role))return NextResponse.json({error:"Your workspace access is read only. Ask an owner or admin for a reviewer role to run screenings."},{status:403});
 
   const body=await request.json().catch(()=>null) as {query?:unknown;subjectType?:unknown;customerReference?:unknown;screeningPurpose?:unknown;identifiers?:unknown}|null;
   const query=typeof body?.query==="string"?body.query.trim():"";

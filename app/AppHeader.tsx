@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandMark from "./BrandMark";
 import { useEffect, useRef, useState } from "react";
 import ThemeButton from "./ThemeButton";
 import { getSupabaseBrowserClient } from "./lib/supabase";
@@ -59,8 +60,8 @@ export default function AppHeader({
   }
 
   const brand=onHome
-    ?<button className="brand brandButton" onClick={onHome} aria-label="ClearCheck home"><span className="brandMark">C</span><span>ClearCheck</span></button>
-    :<Link className="brand" href="/" aria-label="ClearCheck home"><span className="brandMark">C</span><span>ClearCheck</span></Link>;
+    ?<button className="brand brandButton" onClick={onHome} aria-label="Tracevia home"><BrandMark/><span>Tracevia</span></button>
+    :<Link className="brand" href="/" aria-label="Tracevia home"><BrandMark/><span>Tracevia</span></Link>;
 
   return <header className={`topbar appHeader ${variant}`}>
     {brand}

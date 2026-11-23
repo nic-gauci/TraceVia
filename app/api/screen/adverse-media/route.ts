@@ -1,3 +1,4 @@
+import { activeWorkspaceMembership } from "../../../lib/workspace-membership";
 import { NextResponse } from "next/server";
 import { searchAdverseMedia, type AdverseMediaResult } from "../../../lib/adverse-media";
 import { getBearerToken, getSupabaseForToken } from "../../../lib/supabase-server";
@@ -26,16 +27,19 @@ export async function POST(request: Request) {
     const { data: { user } } = await supabase.auth.getUser(token);
     if (!user) return respond({ status: "unavailable" }, 401);
 
-    // Use the user's existing screening access policy and only send the saved name.
+    const {data:membership,error:membershipError}=await activeWorkspaceMembership(supabase,user.id);
+    if(membershipError||!membership)return respond({status:"unavailable"},403);
+
+    // Keep both the active-workspace boundary and the user's database access policy.
     const { data: screening, error } = await supabase.from("screenings")
-      .select("subject_name")
+      .select("subject_name,subject_type")
       .eq("id", id)
-      .eq("created_by", user.id)
+      .eq("organisation_id", membership.organisation_id)
       .maybeSingle();
     if (error) return respond({ status: "unavailable" }, 503);
     if (!screening) return respond({ status: "unavailable" }, 404);
 
-    const articles = await searchAdverseMedia(screening.subject_name, apiKey);
+    const articles = await searchAdverseMedia(screening.subject_name, apiKey, screening.subject_type==="business"?"business":"person");
     return respond({ status: "complete", articles });
   } catch {
     return respond({ status: "unavailable" }, 503);

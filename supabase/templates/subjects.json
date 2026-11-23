@@ -1,0 +1,26 @@
+{
+  "confirmation": {
+    "subject": "Confirm your Tracevia email",
+    "file": "confirmation.html"
+  },
+  "invite": {
+    "subject": "You\u2019re invited to Tracevia",
+    "file": "invite.html"
+  },
+  "recovery": {
+    "subject": "Reset your Tracevia password",
+    "file": "recovery.html"
+  },
+  "magic_link": {
+    "subject": "Your Tracevia sign-in link",
+    "file": "magic_link.html"
+  },
+  "email_change": {
+    "subject": "Confirm your Tracevia email change",
+    "file": "email_change.html"
+  },
+  "reauthentication": {
+    "subject": "Your Tracevia verification code",
+    "file": "reauthentication.html"
+  }
+}

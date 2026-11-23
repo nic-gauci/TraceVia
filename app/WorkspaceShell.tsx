@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import BrandMark from "./BrandMark";
 import ThemeButton from "./ThemeButton";
 import { getSupabaseBrowserClient } from "./lib/supabase";
 
@@ -38,7 +39,7 @@ export default function WorkspaceShell({section,role,children}:{section:Workspac
 
   return <div className="softwareShell">
     <header className="softwareHeader">
-      <Link className="brand" href="/account" aria-label="ClearCheck workspace"><span className="brandMark">C</span><span>ClearCheck</span></Link>
+      <Link className="brand" href="/account" aria-label="Tracevia workspace"><BrandMark/><span>Tracevia</span></Link>
       <div className="softwareLocation"><span>Workspace</span><span aria-hidden="true">/</span><strong>{currentSection}</strong></div>
       <div className="softwareActions"><ThemeButton/><button className="headerLogout" type="button" onClick={signOut}>Log out</button></div>
     </header>

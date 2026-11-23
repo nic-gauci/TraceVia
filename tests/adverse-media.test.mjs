@@ -44,3 +44,27 @@ test("empty names do not trigger a broad search", async context => {
   assert.deepEqual(await searchAdverseMedia(' "  ',"test-token"),[]);
   assert.equal(mock.mock.callCount(),0);
 });
+
+test("middle names search both full and shorter person names without accepting unrelated surnames",async context=>{
+ context.mock.method(globalThis,"fetch",async url=>{
+  const query=url.searchParams.get("q");
+  assert.match(query,/"Pavel Alekseevich CHERNYSHOV" OR "Pavel CHERNYSHOV"/);
+  return Response.json({type:"search",web:{results:[
+   {title:"Pavel Chernyshov court report",url:"https://example.com/short"},
+   {title:"Pavel Alekseevich Chernyshov report",url:"https://example.com/full"},
+   {title:"Pavel Chernyshovson court report",url:"https://example.com/wrong"},
+  ]}});
+ });
+ const result=await searchAdverseMedia("Pavel Alekseevich CHERNYSHOV","token");
+ assert.equal(result.length,2);
+ assert.equal(result[0].matchedName,"Pavel CHERNYSHOV");
+ assert.equal(result[1].matchedName,undefined);
+});
+
+test("business names are not shortened to first and last words",async context=>{
+ context.mock.method(globalThis,"fetch",async url=>{
+  assert.match(url.searchParams.get("q"),/^"Example Trading Limited" /);
+  return Response.json({type:"search",web:{results:[{title:"Example Limited fraud",url:"https://example.com/wrong"}]}});
+ });
+ assert.deepEqual(await searchAdverseMedia("Example Trading Limited","token","business"),[]);
+});

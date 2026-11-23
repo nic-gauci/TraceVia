@@ -86,3 +86,20 @@ test("screening review decisions are role-scoped, atomic, and audit logged",asyn
   assert.match(route,/getSupabaseAdmin\(\)\.rpc\("update_screening_review_v3"/);
   assert.match(route,/reviewNotes\.trim\(\)\.length<20/);
 });
+
+test("read-only workspace members are refused before screening sources or credits",async()=>{
+  const route=await read("../app/api/screen/route.ts");
+  const handler=route.slice(route.indexOf("export async function POST"));
+  const guard=handler.indexOf('if(!["owner","admin","reviewer"].includes(membership.role))');
+  assert.ok(guard>0);
+  assert.ok(guard<handler.indexOf("request.json()"));
+  assert.match(handler.slice(guard,handler.indexOf("request.json()")),/status:403/);
+});
+
+test("automatic adverse media supports shared screenings within the active workspace",async()=>{
+  const route=await read("../app/api/screen/adverse-media/route.ts");
+  assert.match(route,/activeWorkspaceMembership\(supabase,user.id\)/);
+  assert.match(route,/\.eq\("organisation_id", membership.organisation_id\)/);
+  assert.doesNotMatch(route,/\.eq\("created_by"/);
+  assert.match(route,/getSupabaseForToken\(token\)/);
+});

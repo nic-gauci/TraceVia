@@ -10,7 +10,7 @@ type HealthItem={status:"ready"|"attention"|"unavailable";healthy:boolean;refres
 let liveCache:{at:number;unConsolidated:HealthItem;maltaArb:HealthItem}|undefined;
 
 async function checkedFetch(url:string,options?:RequestInit){
-  const response=await fetch(url,{...options,cache:"no-store",signal:AbortSignal.timeout(15000),headers:{"User-Agent":"ClearCheck/1.0 source-health-monitor",...(options?.headers||{})}});
+  const response=await fetch(url,{...options,cache:"no-store",signal:AbortSignal.timeout(15000),headers:{"User-Agent":"Tracevia/1.0 source-health-monitor",...(options?.headers||{})}});
   if(!response.ok)throw new Error(`Source returned ${response.status}`);
   return response.text();
 }

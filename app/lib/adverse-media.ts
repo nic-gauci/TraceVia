@@ -1,14 +1,18 @@
-export type WebArticle = { title: string; url: string; publisher: string; date?: string };
+export type WebArticle = { title: string; url: string; publisher: string; date?: string; matchedName?: string };
 export type AdverseMediaResult =
   | { status: "disabled" | "unavailable" }
   | { status: "complete"; articles: WebArticle[] };
 
-export async function searchAdverseMedia(name: string, apiKey: string): Promise<WebArticle[]> {
+export async function searchAdverseMedia(name: string, apiKey: string, subjectType: "person" | "business" = "person"): Promise<WebArticle[]> {
   const url = new URL("https://api.search.brave.com/res/v1/web/search");
   const phrase = name.replace(/["\u0000-\u001f]/g, " ").trim();
   if (!phrase) return [];
+  const words=phrase.split(/\s+/);
+  const shortName=subjectType==="person"&&words.length>2?`${words[0]} ${words[words.length-1]}`:null;
+  const names=shortName?[phrase,shortName]:[phrase];
+  const nameQuery=names.length>1?`(${names.map(value=>`"${value}"`).join(" OR ")})`:`"${phrase}"`;
   url.search = new URLSearchParams({
-    q: `"${phrase}" (fraud OR "money laundering" OR "financial crime")`,
+    q: `${nameQuery} (fraud OR "money laundering" OR "financial crime" OR corruption OR sanctions OR investigation OR court)`,
     count: "10",
     result_filter: "web",
     spellcheck: "false",
@@ -35,11 +39,12 @@ export async function searchAdverseMedia(name: string, apiKey: string): Promise<
     .normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
   const subject=normalise(phrase);
   if(!subject)return [];
-  const mentionsSubject=(text:unknown)=>typeof text==="string"&&` ${normalise(text)} `.includes(` ${subject} `);
+  const matchedName=(text:unknown)=>typeof text==="string"?names.find(value=>` ${normalise(text)} `.includes(` ${normalise(value)} `)):undefined;
   const articles = new Map<string, WebArticle>();
   for (const result of payload.web?.results ?? []) {
     if (typeof result?.title !== "string" || !result.title.trim() || typeof result.url !== "string") continue;
-    if (!mentionsSubject(result.title) && !mentionsSubject(result.description)) continue;
+    const mentioned=matchedName(result.title)||matchedName(result.description);
+    if(!mentioned)continue;
     let link: URL;
     try {
       link = new URL(result.url);
@@ -52,6 +57,7 @@ export async function searchAdverseMedia(name: string, apiKey: string): Promise<
     if (articles.has(href)) continue;
 
     articles.set(href, {
+      ...(mentioned!==phrase?{matchedName:mentioned}:{}),
       title: result.title.trim(),
       url: href,
       publisher: link.hostname.replace(/^www\./, ""),

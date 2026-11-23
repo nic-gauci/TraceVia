@@ -1,3 +1,4 @@
+import { drawPdfBrandMark } from "./pdf-brand.js";
 import { jsPDF } from "jspdf";
 import { applyPdfTheme, PDF_COLOURS } from "./pdf-theme.js";
 
@@ -35,7 +36,8 @@ export function buildPurchaseReceipt(invoice:PurchaseReceipt){
   pdf.setTextColor(255,255,255);
   pdf.setFont("Geist","bold");
   pdf.setFontSize(23);
-  pdf.text("ClearCheck",18,18);
+  drawPdfBrandMark(pdf,18,7,15);
+  pdf.text("Tracevia",38,18);
   pdf.setFont("Geist","normal");
   pdf.setFontSize(9);
   pdf.setTextColor(...PDF_COLOURS.sand);
@@ -91,15 +93,15 @@ export function buildPurchaseReceipt(invoice:PurchaseReceipt){
   pdf.line(18,267,pageWidth-18,267);
   pdf.setFontSize(7.5);
   pdf.setTextColor(...muted);
-  pdf.text("This receipt records a completed ClearCheck purchase. It is not a tax invoice.",18,275);
-  pdf.text("ClearCheck - AML screening workspace",18,283);
+  pdf.text("This receipt records a completed Tracevia purchase. It is not a tax invoice.",18,275);
+  pdf.text("Tracevia - AML screening workspace",18,283);
   pdf.text("Page 1 of 1",pageWidth-18,283,{align:"right"});
 
-  pdf.setProperties({title:`ClearCheck receipt - ${invoice.planName}`,subject:"ClearCheck purchase receipt",author:"ClearCheck",keywords:"receipt, purchase, ClearCheck"});
+  pdf.setProperties({title:`Tracevia receipt - ${invoice.planName}`,subject:"Tracevia purchase receipt",author:"Tracevia",keywords:"receipt, purchase, Tracevia"});
   return pdf;
 }
 
 export function downloadPurchaseReceipt(invoice:PurchaseReceipt){
   const reference=invoice.reference?.replace(/^(checkout|invoice):/, "") || `CC-${new Date(invoice.purchasedAt).getTime()}`;
-  buildPurchaseReceipt(invoice).save(`ClearCheck-receipt-${safeFilePart(reference)}.pdf`);
+  buildPurchaseReceipt(invoice).save(`Tracevia-receipt-${safeFilePart(reference)}.pdf`);
 }

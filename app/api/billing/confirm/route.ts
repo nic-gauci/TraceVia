@@ -76,6 +76,6 @@ export async function POST(request:NextRequest){
     }
     if(error)throw error;
     const {data:plan}=await admin.from("plans").select("name,credits,price_cents").eq("id",planId).single();
-    return NextResponse.json({purchase:{planName:plan?.name||"ClearCheck plan",credits:plan?.credits||0,amount:session.amount_total??plan?.price_cents??0,currency:(session.currency||"eur").toUpperCase()},alreadyProcessed:processed===false});
+    return NextResponse.json({purchase:{planName:plan?.name||"Tracevia plan",credits:plan?.credits||0,amount:session.amount_total??plan?.price_cents??0,currency:(session.currency||"eur").toUpperCase()},alreadyProcessed:processed===false});
   }catch(error){const incidentId=logServerError("billing.confirm",error);return NextResponse.json({error:"The payment could not be confirmed yet. No duplicate credits will be issued when you retry.",incidentId},{status:503})}
 }

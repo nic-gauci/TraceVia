@@ -1,0 +1,1 @@
+export default function BrandMark(){return <span className="brandMark traceviaMark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 7h20v6h-7v13h-6V13H6z" fill="currentColor"/><path d="M22 19h4v7h-4z" fill="#be9871"/></svg></span>}

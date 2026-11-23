@@ -38,7 +38,7 @@ export default function SampleScreening(){
         <button type="button" disabled={exporting} className="headerCta" onClick={download}>{exporting?"Preparing…":"Download sample PDF"}</button>
         {error&&<p role="alert">{error}</p>}
       </article>
-      <Link href="/">Back to ClearCheck</Link>
+      <Link href="/">Back to Tracevia</Link>
     </section>
   </main>;
 }

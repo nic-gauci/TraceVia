@@ -1,3 +1,4 @@
+import { drawPdfBrandMark } from "./pdf-brand.js";
 import { jsPDF } from "jspdf";
 import { describeScreeningCoverage } from "./screening-coverage.js";
 import type { SavedScreening, ScreeningMatch, ScreeningSource } from "./screening";
@@ -56,7 +57,8 @@ export function buildScreeningReport(screening:SavedScreening){
     const height=continuation?22:40;
     pdf.setFillColor(...COLOURS.charcoal);pdf.rect(0,0,pageW,height,"F");
     pdf.setFillColor(...COLOURS.sand);pdf.rect(margin,height-1,contentW,1,"F");
-    setText(continuation?13:22,COLOURS.white,"bold");pdf.text("ClearCheck",margin,continuation?13:18);
+    drawPdfBrandMark(pdf,margin,continuation?5:7,continuation?11:15);
+    setText(continuation?13:22,COLOURS.white,"bold");pdf.text("Tracevia",margin+(continuation?15:20),continuation?13:18);
     if(!continuation){setText(10,COLOURS.sand);pdf.text("Screening report",margin,29);}
     setText(8,COLOURS.sand);pdf.text(continuation?"Confidential · continued":"Confidential screening record",pageW-margin,continuation?13:15,{align:"right"});
     if(!continuation){setText(8,COLOURS.white);pdf.text(clean(screening.case_reference),pageW-margin,23,{align:"right"});}
@@ -202,12 +204,12 @@ export function buildScreeningReport(screening:SavedScreening){
   const totalPages=pdf.getNumberOfPages();
   for(let page=1;page<=totalPages;page++){
     pdf.setPage(page);pdf.setDrawColor(...COLOURS.line);pdf.setLineWidth(.25);pdf.line(margin,pageH-15,pageW-margin,pageH-15);setText(8,COLOURS.muted);
-    pdf.text("CONFIDENTIAL - ClearCheck screening record",margin,pageH-9);pdf.text(`${clean(screening.case_reference)}  |  Page ${page} of ${totalPages}`,pageW-margin,pageH-9,{align:"right"});
+    pdf.text("CONFIDENTIAL - Tracevia screening record",margin,pageH-9);pdf.text(`${clean(screening.case_reference)}  |  Page ${page} of ${totalPages}`,pageW-margin,pageH-9,{align:"right"});
   }
-  pdf.setProperties({title:`ClearCheck screening report - ${clean(screening.subject_name)}`,subject:"Confidential AML and sanctions name-screening record",author:"ClearCheck",keywords:"AML, sanctions, screening, compliance, human review"});
+  pdf.setProperties({title:`Tracevia screening report - ${clean(screening.subject_name)}`,subject:"Confidential AML and sanctions name-screening record",author:"Tracevia",keywords:"AML, sanctions, screening, compliance, human review"});
   return pdf;
 }
 
 export function downloadScreeningReport(screening:SavedScreening){
-  buildScreeningReport(screening).save(`ClearCheck-${clean(screening.case_reference)}.pdf`);
+  buildScreeningReport(screening).save(`Tracevia-${clean(screening.case_reference)}.pdf`);
 }

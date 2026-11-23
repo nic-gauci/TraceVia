@@ -1,6 +1,6 @@
-# ClearCheck
+# Tracevia
 
-ClearCheck is a private-beta AML and sanctions screening workspace for Malta and the EU. It records official-source coverage, potential matches, human-review evidence, credits, payments and audit reports for an organisation.
+Tracevia is a private-beta AML and sanctions screening workspace for Malta and the EU. It records official-source coverage, potential matches, human-review evidence, credits, payments and audit reports for an organisation.
 
 ## Local development
 
@@ -15,7 +15,7 @@ Stripe live keys are rejected unless `ALLOW_LIVE_STRIPE=true`. Do not enable tha
 
 ## Official EU sanctions sources
 
-EU screening requires two regularly refreshed snapshots: the European Commission Consolidated Financial Sanctions List and a generic extraction of named designations from recent restrictive-measures implementing regulations in the EU Publications Office Cellar. Obtain a dedicated crawler token through the Commission Financial Sanctions Files service and store it as the Supabase Edge Function secret `EU_FSF_CRAWLER_TOKEN`. Deploy the `sync-eu-sanctions` function and configure the existing scheduled sync; `npm run sources:sync-eu-journal` can refresh the Cellar snapshot manually. The latest successfully downloaded and validated snapshot remains usable regardless of elapsed time. If either snapshot is missing, marked failed or fails validation, ClearCheck marks the EU check and overall screening incomplete.
+EU screening requires two regularly refreshed snapshots: the European Commission Consolidated Financial Sanctions List and a generic extraction of named designations from recent restrictive-measures implementing regulations in the EU Publications Office Cellar. Obtain a dedicated crawler token through the Commission Financial Sanctions Files service and store it as the Supabase Edge Function secret `EU_FSF_CRAWLER_TOKEN`. Deploy the `sync-eu-sanctions` function and configure the existing scheduled sync; `npm run sources:sync-eu-journal` can refresh the Cellar snapshot manually. The latest successfully downloaded and validated snapshot remains usable regardless of elapsed time. If either snapshot is missing, marked failed or fails validation, Tracevia marks the EU check and overall screening incomplete.
 
 ## Governance
 

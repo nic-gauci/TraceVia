@@ -9,13 +9,13 @@ async function render(path="/") {
   return worker.fetch(new Request(`http://localhost${path}`,{headers:{accept:"text/html"}}),{ASSETS:{fetch:async()=>new Response("Not found",{status:404})}},{waitUntil(){},passThroughOnException(){}});
 }
 
-test("server-renders the ClearCheck product home page",async()=>{
+test("server-renders the Tracevia product home page",async()=>{
   const response=await render();
   assert.equal(response.status,200);
   assert.match(response.headers.get("content-type")??"",/^text\/html\b/i);
   assert.equal(response.headers.get("cache-control"),"private, no-store");
   const html=await response.text();
-  assert.match(html,/<title>ClearCheck — Sanctions &amp; Public-Record Screening<\/title>/i);
+  assert.match(html,/<title>Tracevia — Sanctions &amp; Public-Record Screening<\/title>/i);
   assert.match(html,/Sanctions screening[\s\S]*across EU, UN and Malta sources/);
   assert.match(html,/EXAMPLE RESULT/);
   assert.match(html,/Log in to run screening/);
@@ -36,7 +36,7 @@ test("the screening route starts behind the workspace login check",async()=>{
 });
 
 test("renders governance pages and removes the starter preview",async()=>{
-  for(const [path,heading] of [["/cookies","Cookies and browser storage"],["/privacy","Privacy notice"],["/terms","ClearCheck service terms"],["/security","How ClearCheck protects the workspace"],["/providers","Sources and licensing"]]){
+  for(const [path,heading] of [["/cookies","Cookies and browser storage"],["/privacy","Privacy notice"],["/terms","Tracevia service terms"],["/security","How Tracevia protects the workspace"],["/providers","Sources and licensing"]]){
     const response=await render(path),html=await response.text();
     assert.equal(response.status,200);
     assert.match(html,new RegExp(heading,"i"));

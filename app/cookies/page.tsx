@@ -3,8 +3,8 @@ import Link from "next/link";
 import LegalPage from "../LegalPage";
 
 export const metadata: Metadata = {
-  title: "Cookies and browser storage — ClearCheck",
-  description: "What ClearCheck stores in your browser and why.",
+  title: "Cookies and browser storage — Tracevia",
+  description: "What Tracevia stores in your browser and why.",
 };
 
 const sections = [
@@ -16,7 +16,7 @@ const sections = [
 export default function CookiesPage() {
   return (
     <LegalPage eyebrow="PRIVACY" title="Cookies and browser storage"
-      intro="How the ClearCheck app uses browser storage to keep you signed in and remember your choices."
+      intro="How the Tracevia app uses browser storage to keep you signed in and remember your choices."
       sections={sections} updated="12 November 2026">
       <h2 id="storage">What we store</h2>
       <ul>
@@ -25,11 +25,11 @@ export default function CookiesPage() {
         <li><strong>Appearance.</strong> When you choose light or dark mode, your browser remembers that choice until you change it or clear site data.</li>
         <li><strong>Screening history filters.</strong> The browser’s history entry can remember your filters so you can return to the same view.</li>
       </ul>
-      <p>The ClearCheck app does not include advertising pixels or analytics scripts.</p>
+      <p>The Tracevia app does not include advertising pixels or analytics scripts.</p>
       <h2 id="checkout">Stripe Checkout</h2>
       <p>Opening checkout or the billing portal takes you to Stripe. Stripe manages storage on its own pages.</p>
       <h2 id="controls">Your browser controls</h2>
-      <p>You can clear ClearCheck’s site data in your browser settings. This removes your saved theme and signs you out of this browser. See the <Link href="/privacy">privacy notice</Link> for information about data saved to your workspace and how to request deletion.</p>
+      <p>You can clear Tracevia’s site data in your browser settings. This removes your saved theme and signs you out of this browser. See the <Link href="/privacy">privacy notice</Link> for information about data saved to your workspace and how to request deletion.</p>
     </LegalPage>
   );
 }

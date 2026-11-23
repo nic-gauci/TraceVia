@@ -47,7 +47,7 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
         if(signUpError)throw signUpError;
         if(data.session){
           await supabase.auth.signOut({scope:"local"});
-          throw new Error("Email confirmation is not enabled for this workspace. Contact ClearCheck support.");
+          throw new Error("Email confirmation is not enabled for this workspace. Contact Tracevia support.");
         }
         sessionStorage.setItem(pendingEmailKey,email.trim());
         window.location.assign("/check-email");return;
@@ -94,7 +94,7 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
   </main>;
 
   return <main className="authPage">
-    <AppHeader variant="auth" authPrompt={registering?"Already have an account?":"New to ClearCheck?"} authHref={registering?"/login":"/register"} authLabel={registering?"Log in":"Create account"}/>
+    <AppHeader variant="auth" authPrompt={registering?"Already have an account?":"New to Tracevia?"} authHref={registering?"/login":"/register"} authLabel={registering?"Log in":"Create account"}/>
     <section className={registering?"authLayout":"loginLayout"}>
       {registering&&<aside className="authStory">
         <div className="authOrb authOrbOne"/><div className="authOrb authOrbTwo"/>
@@ -113,7 +113,7 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
       <div className="authFormSide">
         <div className="authCard">
           <span className="authKicker">{registering?"START YOUR WORKSPACE":"SECURE ACCESS"}</span>
-          <h1 id="main-content" tabIndex={-1}>{registering?"Create your account":"Log in to ClearCheck"}</h1>
+          <h1 id="main-content" tabIndex={-1}>{registering?"Create your account":"Log in to Tracevia"}</h1>
           <p>{registering?"Set up your details now. No payment is required during the private beta.":"Enter your work email and password to continue."}</p>
           <form onSubmit={submit} className="authForm">
             {registering&&<fieldset className="authGroup"><legend>Personal details</legend><div className="authFieldRow">

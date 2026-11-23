@@ -21,7 +21,7 @@ export async function POST(request:NextRequest){
     stage="price_lookup";
     const price=await stripeRead(`prices/${encodeURIComponent(priceId)}`);
     stage="price_validation";
-    if(!matchesStripePlan(price,plan))throw new Error(`Stripe price does not match the ClearCheck catalogue for plan ${plan.id}.`);
+    if(!matchesStripePlan(price,plan))throw new Error(`Stripe price does not match the Tracevia catalogue for plan ${plan.id}.`);
     stage="customer_lookup";
     const {data:billing}=await admin.from("billing_customers").select("stripe_customer_id").eq("organisation_id",membership.organisation_id).maybeSingle();
     let customerId=billing?.stripe_customer_id as string|undefined;
