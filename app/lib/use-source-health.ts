@@ -18,37 +18,45 @@ type SourceHealth = {
 
 const refreshInterval = 3 * 60 * 60 * 1000;
 
+async function fetchHealth(signal: AbortSignal): Promise<SourceHealth> {
+  try {
+    const response = await fetch("/api/health", { cache: "no-store", signal });
+    // A degraded check returns 503 with source-level details.
+    return await response.json();
+  } catch {
+    return { status: "degraded", time: new Date().toISOString(), sources: {} };
+  }
+}
+
 export function useSourceHealth() {
   const [sourceHealth, setSourceHealth] = useState<SourceHealth | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
   const request = useRef<AbortController | null>(null);
   const lastCheck = useRef(0);
 
-  const refresh = useCallback(async () => {
-    if (request.current) return;
+  // Starts a health request; state changes happen only after it settles.
+  const load = useCallback(() => {
     const controller = new AbortController();
     request.current = controller;
     lastCheck.current = Date.now();
-    setHealthLoading(true);
-    try {
-      const response = await fetch("/api/health", { cache: "no-store", signal: controller.signal });
-      // A degraded check returns 503 with source-level details.
-      const payload: SourceHealth = await response.json();
+    return fetchHealth(controller.signal).then(payload => {
       if (!controller.signal.aborted) setSourceHealth(payload);
-    } catch {
-      if (!controller.signal.aborted) {
-        setSourceHealth({ status: "degraded", time: new Date().toISOString(), sources: {} });
-      }
-    } finally {
       if (request.current === controller) {
         request.current = null;
         setHealthLoading(false);
       }
-    }
+    });
   }, []);
 
+  const refresh = useCallback(async () => {
+    if (request.current) return;
+    setHealthLoading(true);
+    await load();
+  }, [load]);
+
   useEffect(() => {
-    void refresh();
+    // healthLoading starts true, so the first check does not need to set it.
+    void load();
     let timer: number;
     function schedule() {
       window.clearTimeout(timer);
@@ -70,7 +78,7 @@ export function useSourceHealth() {
       request.current?.abort();
       request.current = null;
     };
-  }, [refresh]);
+  }, [load, refresh]);
 
   return { sourceHealth, healthLoading, refresh };
 }

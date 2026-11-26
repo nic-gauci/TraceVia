@@ -1,6 +1,11 @@
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
+import { contentSecurityPolicy, createNonce, secureResponse, withRenderNonce } from "./security-headers";
+
+// Vite's dev client injects inline scripts without a nonce, so the
+// Content-Security-Policy is enforced only in production builds.
+const enforceCsp = !import.meta.env?.DEV;
 
 interface Env {
   ASSETS: Fetcher;
@@ -30,7 +35,7 @@ const worker = {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/assets/")) {
-      return env.ASSETS.fetch(request);
+      return secureResponse(await env.ASSETS.fetch(request));
     }
 
     if (url.pathname === "/_vinext/image") {
@@ -44,18 +49,23 @@ const worker = {
       }, allowedWidths);
     }
 
-    const response = await handler.fetch(request, env, ctx);
+    // Only document requests need a script nonce; leaving other requests
+    // untouched avoids re-wrapping request bodies.
+    const nonce = enforceCsp && (request.method === "GET" || request.method === "HEAD") ? createNonce() : null;
+    const policy = nonce ? contentSecurityPolicy(nonce, process.env.NEXT_PUBLIC_SUPABASE_URL) : undefined;
+    const response = await handler.fetch(nonce && policy ? withRenderNonce(request, policy, nonce) : request, env, ctx);
     const contentType = response.headers.get("content-type") ?? "";
-    if (!contentType.startsWith("text/html") && !contentType.startsWith("text/x-component")) {
-      return response;
+    const isHtml = contentType.startsWith("text/html");
+    if (!isHtml && !contentType.startsWith("text/x-component")) {
+      return secureResponse(response);
     }
 
     // Finish rendering the document in the Worker before returning it to the host.
     // Navigation payloads can continue streaming.
-    const body = contentType.startsWith("text/html") && request.method !== "HEAD"
+    const body = isHtml && request.method !== "HEAD"
       ? await response.arrayBuffer()
       : response.body;
-    const uncached = new Response(body, response);
+    const uncached = secureResponse(response, isHtml ? policy : undefined, body);
     uncached.headers.set("Cache-Control", "private, no-store");
     return uncached;
   },

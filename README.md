@@ -13,6 +13,10 @@ Requirements: Node.js 22.13 or newer and a Supabase project with the repository 
 
 Stripe live keys are rejected unless `ALLOW_LIVE_STRIPE=true`. Do not enable that flag until every item in `docs/launch-gates.md` is approved.
 
+## Styles
+
+`app/globals.css` ends with an **App design layer** section that defines shared colour and type tokens (`--app-*`) for both themes. Put new or changed styles there and use the tokens instead of separate light and dark colours. The older rules above it still work but are layered; move a rule into the design layer when you change it. The workspace screens' own `--ws-*` tokens point at the shared ones.
+
 ## Official EU sanctions sources
 
 EU screening requires two regularly refreshed snapshots: the European Commission Consolidated Financial Sanctions List and a generic extraction of named designations from recent restrictive-measures implementing regulations in the EU Publications Office Cellar. Obtain a dedicated crawler token through the Commission Financial Sanctions Files service and store it as the Supabase Edge Function secret `EU_FSF_CRAWLER_TOKEN`. Deploy the `sync-eu-sanctions` function and configure the existing scheduled sync; `npm run sources:sync-eu-journal` can refresh the Cellar snapshot manually. The latest successfully downloaded and validated snapshot remains usable regardless of elapsed time. If either snapshot is missing, marked failed or fails validation, Tracevia marks the EU check and overall screening incomplete.
@@ -42,6 +46,14 @@ Set `BRAVE_SEARCH_API_KEY` and `ENABLE_ADVERSE_MEDIA=true` in `.env.local` and r
 ### Hosted adverse-media search
 
 In the site's runtime environment, add `BRAVE_SEARCH_API_KEY` as a secret and set `ENABLE_ADVERSE_MEDIA=true`. Deploy a version containing `/api/screen/adverse-media` after saving both entries. With the hosted site signed in, open a synthetic screening you created and check **Adverse media** for web results or an explicit no-results message. The manual links are available if the search provider is unavailable.
+
+Each automatic search is recorded as a `screening.adverse_media_search` audit event (screening id only, never the name or results). Searches stop at 10 per user per minute and 120 per organisation per hour (`app/lib/adverse-media-quota.ts`); over the limit, reviewers see a limit message and the manual links.
+
+## Security headers and site URL
+
+`worker/security-headers.ts` adds HSTS, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a Permissions-Policy to every response. HTML documents also get a Content-Security-Policy with a fresh script nonce per request. vinext applies the nonce to its own scripts, and the root layout reads `x-nonce` for the inline theme script. Any new inline `<script>` must use that nonce. The CSP is skipped in `npm run dev` because Vite's dev client injects scripts without one.
+
+Canonical links, `robots.txt` and `sitemap.xml` use `APP_URL` (`app/lib/site-url.ts`). Update `APP_URL` in the hosted runtime settings when the site moves to a custom domain.
 
 ### Building for Sites hosting
 

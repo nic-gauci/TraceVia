@@ -14,6 +14,9 @@ export default function CheckEmailPage(){
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
 
+  // The confirmation token is read from the URL fragment once on mount, before
+  // Supabase consumes and clears it, so this must stay a mount effect.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(()=>{
     setEmail(sessionStorage.getItem(pendingEmailKey)||"");
     if(new URLSearchParams(window.location.search).get("confirm")!=="1")return;
@@ -42,6 +45,7 @@ export default function CheckEmailPage(){
     void verify();
     return ()=>{active=false};
   },[]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   async function resend(event:FormEvent<HTMLFormElement>){
     event.preventDefault();

@@ -1,6 +1,6 @@
 export type WebArticle = { title: string; url: string; publisher: string; date?: string; matchedName?: string };
 export type AdverseMediaResult =
-  | { status: "disabled" | "unavailable" }
+  | { status: "disabled" | "unavailable" | "limited" }
   | { status: "complete"; articles: WebArticle[] };
 
 export async function searchAdverseMedia(name: string, apiKey: string, subjectType: "person" | "business" = "person"): Promise<WebArticle[]> {

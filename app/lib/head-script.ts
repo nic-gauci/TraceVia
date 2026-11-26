@@ -1,0 +1,17 @@
+/**
+ * Runs in <head> before the first paint:
+ * 1. applies the saved (or system) colour theme, avoiding a flash of the wrong theme;
+ * 2. marks the cookie notice as seen when it was dismissed before, so CSS hides it;
+ * 3. on the homepage only, forwards legacy `/?screening=` and `/?client=` links, and
+ *    sends visitors with an unexpired saved session straight to their account
+ *    instead of flashing the marketing page first. Sessions that need a token
+ *    refresh still fall back to the client-side check in HomeSessionRedirect.
+ */
+export const cookieNoticeKey = "tracevia-cookie-notice";
+
+export const headScript = `(()=>{const d=document.documentElement;try{const saved=localStorage.getItem("clearcheck-theme");const theme=saved==="dark"||saved==="light"?saved:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=theme;d.style.colorScheme=theme}catch{d.dataset.theme="light"}
+try{if(localStorage.getItem("${cookieNoticeKey}"))d.dataset.cookieNotice="seen"}catch{}
+if(location.pathname!=="/")return;
+const q=new URLSearchParams(location.search);
+if(q.has("screening")||q.has("client")){location.replace("/screening?"+q);return}
+try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!/^sb-[a-z0-9]+-auth-token$/.test(k))continue;const s=JSON.parse(localStorage.getItem(k)||"null");if(s&&typeof s.expires_at==="number"&&s.expires_at*1000>Date.now()){location.replace("/account");return}}}catch{}})()`;

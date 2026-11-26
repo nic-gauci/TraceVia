@@ -1,6 +1,6 @@
 import LegalPage from "../LegalPage";
 import type { Metadata } from "next";
-export const metadata:Metadata={title:"Data sources — Tracevia",description:"Official data sources, licences and production-use status for Tracevia."};
+export const metadata:Metadata={title:"Data sources — Tracevia",description:"Official data sources, licences and production-use status for Tracevia.",alternates:{canonical:"/providers"}};
 
 const sections=[{id:"register",label:"Source register"},{id:"eu",label:"European Union"},{id:"un",label:"United Nations"},{id:"malta",label:"Malta"},{id:"web",label:"Web intelligence"},{id:"gate",label:"Commercial provider gate"},{id:"freshness",label:"Freshness and failures"}];
 

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import test from "node:test";
+import { stubSupabaseFetch } from "./helpers/supabase-fetch-stub.mjs";
+
+stubSupabaseFetch();
 
 async function render(path="/") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -18,7 +21,8 @@ test("server-renders the Tracevia product home page",async()=>{
   assert.match(html,/<title>Tracevia — Sanctions &amp; Public-Record Screening<\/title>/i);
   assert.match(html,/Sanctions screening[\s\S]*across EU, UN and Malta sources/);
   assert.match(html,/EXAMPLE RESULT/);
-  assert.match(html,/Log in to run screening/);
+  assert.match(html,/Log in to run a screening/);
+  assert.match(html,/<section class="finalCta">[\s\S]*?href="\/register"/);
   assert.doesNotMatch(html,/name="password"|aria-label="Full legal name"/);
   assert.match(html,/Create your workspace/);
   assert.match(html,/25[\s\S]*complimentary credits/);
@@ -49,7 +53,7 @@ test("renders governance pages and removes the starter preview",async()=>{
 });
 
 test("shared headers provide a persistent accessible light and dark theme",async()=>{
-  const [themeButton,layout,styles]=await Promise.all([readFile(new URL("../app/ThemeButton.tsx",import.meta.url),"utf8"),readFile(new URL("../app/layout.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [themeButton,layout,styles]=await Promise.all([readFile(new URL("../app/ThemeButton.tsx",import.meta.url),"utf8"),readFile(new URL("../app/lib/head-script.ts",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   assert.match(themeButton,/className="themeToggle"/);
   assert.match(themeButton,/Switch to light mode/);
   assert.match(themeButton,/Switch to dark mode/);
@@ -80,7 +84,7 @@ test("account screening history supports server-side search, review filters, sor
 });
 
 test("account billing uses honest receipts and role-scoped team controls",async()=>{
-  const [account,receipt,team]=await Promise.all([readFile(new URL("../app/account/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/lib/invoice.ts",import.meta.url),"utf8"),readFile(new URL("../app/api/team/route.ts",import.meta.url),"utf8")]);
+  const [account,receipt,team]=await Promise.all([readFile(new URL("../app/account/BillingTab.tsx",import.meta.url),"utf8"),readFile(new URL("../app/lib/invoice.ts",import.meta.url),"utf8"),readFile(new URL("../app/api/team/route.ts",import.meta.url),"utf8")]);
   assert.match(account,/Download receipt/);
   assert.doesNotMatch(account,/Print invoice/);
   assert.match(receipt,/Purchase receipt/);
@@ -96,7 +100,9 @@ test("account billing uses honest receipts and role-scoped team controls",async(
 
 test("account overview shows monitored EU, UN, and Malta source health",async()=>{
   const account=await readFile(new URL("../app/account/page.tsx",import.meta.url),"utf8");
-  assert.match(account,/Official-data availability/);
+  assert.match(account,/<details className=\{`sourceStrip \$\{stripState\}`\}/);
+  assert.match(account,/open=\{stripState==="unavailable"\|\|stripState==="attention"\}/);
+  assert.match(account,/All \$\{healthStates\.length\} official sources are up to date/);
   assert.match(account,/EU consolidated list/);
   assert.match(account,/UN consolidated list/);
   assert.match(account,/Malta ARB court orders/);
@@ -129,7 +135,8 @@ test("result downloads use the shared professional report and local action error
 });
 
 test("result review requires evidence and opens external web searches safely",async()=>{
-  const page=await readFile(new URL("../app/screening/page.tsx",import.meta.url),"utf8");
+  const [screeningPage,webPanel]=await Promise.all([readFile(new URL("../app/screening/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/screening/AdverseMediaPanel.tsx",import.meta.url),"utf8")]);
+  const page=screeningPage+webPanel;
   assert.match(page,/Record review decision/);
   assert.match(page,/reviewIdentifiers/);
   assert.match(page,/reviewValidationMessage/);

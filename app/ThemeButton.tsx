@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+
+// The head script sets data-theme before hydration; every toggle on the page
+// follows that attribute, so there is no copied state to keep in sync.
+function subscribe(onChange:()=>void){
+  const observer=new MutationObserver(onChange);
+  observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  return()=>observer.disconnect();
+}
+const currentTheme=()=>document.documentElement.dataset.theme==="dark"?"dark":"light";
 
 export default function ThemeButton(){
-  const [theme,setTheme]=useState<"light"|"dark"|null>(null);
-
-  useEffect(()=>{
-    setTheme(document.documentElement.dataset.theme==="dark"?"dark":"light");
-  },[]);
+  const theme=useSyncExternalStore<"light"|"dark"|null>(subscribe,currentTheme,()=>null);
 
   const next=theme==="dark"?"light":"dark";
   const label=theme==="dark"?"Switch to light mode":"Switch to dark mode";
@@ -15,7 +20,6 @@ export default function ThemeButton(){
   function toggle(){
     document.documentElement.dataset.theme=next;
     document.documentElement.style.colorScheme=next;
-    setTheme(next);
     try {
       localStorage.setItem("clearcheck-theme",next);
     } catch {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import LegalPage from "../LegalPage";
 import type { Metadata } from "next";
-export const metadata:Metadata={title:"Privacy notice — Tracevia",description:"How Tracevia handles account, screening and billing information."};
+export const metadata:Metadata={title:"Privacy notice — Tracevia",description:"How Tracevia handles account, screening and billing information.",alternates:{canonical:"/privacy"}};
 
 const sections=[{id:"scope",label:"Scope and roles"},{id:"information",label:"Information processed"},{id:"purposes",label:"Purposes and legal bases"},{id:"sources",label:"Sources and recipients"},{id:"retention",label:"Retention"},{id:"rights",label:"Rights and requests"},{id:"security",label:"Security"},{id:"contact",label:"Further information"}];
 

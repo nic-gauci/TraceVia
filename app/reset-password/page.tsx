@@ -19,6 +19,9 @@ export default function ResetPasswordPage(){
   const [recoveryState,setRecoveryState]=useState<"checking"|"ready"|"invalid">("checking");
 
   const recoveryLink=useRef<boolean|null>(null);
+  // The recovery token is read from the URL once on mount, before Supabase
+  // consumes and clears it, so this must stay a mount effect.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(()=>{
     setReturnPath(invitationReturnPath(localStorage));
     const fragment=new URLSearchParams(window.location.hash.slice(1));
@@ -30,6 +33,7 @@ export default function ResetPasswordPage(){
     const timer=window.setTimeout(()=>{if(active)setRecoveryState(state=>state==="checking"?"invalid":state)},8000);
     return()=>{active=false;window.clearTimeout(timer);subscription.unsubscribe()};
   },[]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   async function updatePassword(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setLoading(true);setMessage("");setError("");

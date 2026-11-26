@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent worktrees and generated output are copies, not this project's source.
+    ".claude/**",
+    ".wrangler/**",
+    "dist/**",
+    "output/**",
+    "tmp/**",
   ]),
 ]);
 

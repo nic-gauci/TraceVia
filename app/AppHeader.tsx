@@ -4,7 +4,7 @@ import Link from "next/link";
 import BrandMark from "./BrandMark";
 import { useEffect, useRef, useState } from "react";
 import ThemeButton from "./ThemeButton";
-import { getSupabaseBrowserClient } from "./lib/supabase";
+import { getSupabaseBrowserClient, hasSupabaseConfig } from "./lib/supabase";
 
 type HeaderVariant="public"|"authenticated"|"auth"|"legal";
 
@@ -24,7 +24,10 @@ export default function AppHeader({
   authLabel?:string;
 }){
   const [signedIn,setSignedIn]=useState(false);
-  const [authReady,setAuthReady]=useState(false);
+  const configured=hasSupabaseConfig();
+  const [authChecked,setAuthChecked]=useState(false);
+  // Without account services there is no session to wait for.
+  const authReady=authChecked||!configured;
   const [menuOpen,setMenuOpen]=useState(false);
   const menuButton=useRef<HTMLButtonElement>(null);
 
@@ -41,18 +44,13 @@ export default function AppHeader({
   },[menuOpen]);
 
   useEffect(()=>{
-    let supabase;
-    try {
-      supabase=getSupabaseBrowserClient();
-    } catch {
-      setAuthReady(true);
-      return;
-    }
+    if(!configured)return;
+    const supabase=getSupabaseBrowserClient();
     let active=true;
-    supabase.auth.getUser().then(({data})=>{if(active){setSignedIn(Boolean(data.user));setAuthReady(true)}}).catch(()=>{if(active)setAuthReady(true)});
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{setSignedIn(Boolean(session?.user));setAuthReady(true)});
+    supabase.auth.getUser().then(({data})=>{if(active){setSignedIn(Boolean(data.user));setAuthChecked(true)}}).catch(()=>{if(active)setAuthChecked(true)});
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{setSignedIn(Boolean(session?.user));setAuthChecked(true)});
     return()=>{active=false;subscription.unsubscribe()};
-  },[]);
+  },[configured]);
 
   async function signOut(){
     await getSupabaseBrowserClient().auth.signOut();
@@ -63,6 +61,10 @@ export default function AppHeader({
     ?<button className="brand brandButton" onClick={onHome} aria-label="Tracevia home"><BrandMark/><span>Tracevia</span></button>
     :<Link className="brand" href="/" aria-label="Tracevia home"><BrandMark/><span>Tracevia</span></Link>;
 
+  // These stay plain anchors on purpose: in-page section links must scroll
+  // natively (a client transition skipped the scroll), and the workspace page
+  // reads its view from the URL only on load and back/forward navigation.
+  /* eslint-disable @next/next/no-html-link-for-pages */
   return <header className={`topbar appHeader ${variant}`}>
     {brand}
     {variant==="public"&&<nav className="desktopNav" aria-label="Main navigation"><a href="/#platform">Platform</a><a href="/#coverage">Coverage</a><a href="/#industries">Industries</a><a href="/#pricing">Pricing</a></nav>}
@@ -83,4 +85,5 @@ export default function AppHeader({
       {(variant==="public"||variant==="legal")&&authReady&&(signedIn?<><Link href="/workspace">Workspace</Link><Link href="/account">My account</Link></>:<><Link href="/login">Log in</Link>{variant==="public"&&<Link className="primary" href="/register">Create account</Link>}</>)}
     </nav>}
   </header>;
+  /* eslint-enable @next/next/no-html-link-for-pages */
 }

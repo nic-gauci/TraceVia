@@ -15,6 +15,7 @@ import { matchedEvidenceHref } from "../lib/evidence-link";
 import { formatScreeningTimestamp, type SavedScreening } from "../lib/screening";
 import type { Client } from "../lib/clients";
 import type { AdverseMediaResult } from "../lib/adverse-media";
+import AdverseMediaPanel from "./AdverseMediaPanel";
 
 const sourceHealthNames:Record<string,string>={
   euConsolidated:"EU consolidated list",
@@ -113,9 +114,10 @@ export default function ScreeningPage(){
     return()=>{active=false};
   },[]);
 
+  // Every handler that sets a new screeningId also sets adverse media to
+  // loading in the same update, so the effect only fetches.
   useEffect(()=>{
     if(!screeningId)return;
-    setAdverseMedia({status:"loading"});
     const controller=new AbortController();
 
     async function loadAdverseMedia(){
@@ -129,7 +131,7 @@ export default function ScreeningPage(){
           body:JSON.stringify({screeningId}),
           signal:controller.signal,
         });
-        const result:AdverseMediaResult=response.ok?await response.json():{status:"unavailable"};
+        const result:AdverseMediaResult=response.ok||response.status===429?await response.json():{status:"unavailable"};
         if(!controller.signal.aborted)setAdverseMedia(result);
       }catch{
         if(!controller.signal.aborted)setAdverseMedia({status:"unavailable"});
@@ -262,7 +264,7 @@ export default function ScreeningPage(){
       {unavailableSources.length?`Unavailable: ${unavailableSources.join(", ")}. A screening may be incomplete.`:"Source status could not be verified. Check coverage before relying on the result."}
     </p>}
     <div className="screenCard" id="screen">
-      <div className="screenCardHead"><div><span>NAME SCREENING</span><h2>Screen a person or business</h2></div><span className={`liveBadge ${sourceHealth}`}><i/> {sourceHealth==="checking"?"Checking sources":sourceHealth==="available"?"Official sources available":sourceHealth==="attention"?"Refresh check due":"Source issue detected"}</span></div>
+      <div className="screenCardHead"><div><h2>Screen a person or business</h2></div><span className={`liveBadge ${sourceHealth}`}><i/> {sourceHealth==="checking"?"Checking sources":sourceHealth==="available"?"Official sources available":sourceHealth==="attention"?"Refresh check due":"Source issue detected"}</span></div>
       <div className="typeTabs" role="tablist" aria-label="Subject type"><button type="button" role="tab" aria-selected={subjectType==="person"} className={subjectType==="person"?"active":""} onClick={()=>setSubjectType("person")}><span aria-hidden="true">●</span> Person</button><button type="button" role="tab" aria-selected={subjectType==="business"} className={subjectType==="business"?"active":""} onClick={()=>setSubjectType("business")}><span aria-hidden="true">◆</span> Business</button></div>
       <form className="kycSearch" onSubmit={screen}>
         {linkedClient&&<p className="nameOnlyWarning">Screening for client: <a href={`/workspace?client=${linkedClient.id}`}>{linkedClient.name} ↗</a></p>}
@@ -294,7 +296,7 @@ export default function ScreeningPage(){
       {clientLinkNotice&&<div className="dashboardNotice" role="status">{clientLinkNotice} <a href={`/workspace?client=${linkedClient?.id}&tab=screenings`}>Open client file →</a></div>}
       {error&&<div className="searchError">{error}</div>}
       {incomplete&&currentRecord?.credits_charged===0&&<p className="dashboardNotice">Saved to history. No credit was used.</p>}
-      <section className={`decisionPanel ${resultState}`}><div className="decisionIcon">{incomplete?"!":results.length?"!":"✓"}</div><div><span className="panelKicker">ASSESSMENT</span><h2>{incomplete?"Do not treat this result as clear":results.length?"Potential match — manual review required":"Official lists checked — continue review"}</h2><p>{incomplete?`${missingSources || "Official source coverage is incomplete."} Retry the screening before making a compliance decision.`:results.length?"A similar name was found. Compare dates of birth, nationality, identification details and the linked legal evidence before deciding whether it is the same subject.":"No matching names were found on the available official lists. Complete the web-intelligence review before closing the case."}</p>{incomplete&&<button type="button" className="retryScreening" disabled={!canReview||reviewBusy||reportLoading} onClick={retryScreening}>Prepare retry</button>}</div><span className="decisionTag">{incomplete?"INCOMPLETE":results.length?`${results.length} TO REVIEW`:"WEB REVIEW"}</span></section>
+      <section className={`decisionPanel ${resultState}`}><div className="decisionIcon">{incomplete?"!":results.length?"!":"✓"}</div><div><h2>{incomplete?"Do not treat this result as clear":results.length?"Potential match — manual review required":"Official lists checked — continue review"}</h2><p>{incomplete?`${missingSources || "Official source coverage is incomplete."} Retry the screening before making a compliance decision.`:results.length?"A similar name was found. Compare dates of birth, nationality, identification details and the linked legal evidence before deciding whether it is the same subject.":"No matching names were found on the available official lists. Complete the web-intelligence review before closing the case."}</p>{incomplete&&<button type="button" className="retryScreening" disabled={!canReview||reviewBusy||reportLoading} onClick={retryScreening}>Prepare retry</button>}</div><span className="decisionTag">{incomplete?"INCOMPLETE":results.length?`${results.length} TO REVIEW`:"WEB REVIEW"}</span></section>
 
 
       {canReview&&<section className="resultSection resultReviewSection">
@@ -306,7 +308,7 @@ export default function ScreeningPage(){
         </div>
       </section>}
 
-      <section className="resultSection sourceSection"><div className="resultSectionHead"><div><span className="panelKicker">SOURCE COVERAGE</span><h2>What was checked</h2></div><p>Each source keeps its own status, full checked time and dataset reference.</p></div><div className="sourceReport">{sources.map(s=>{const hasPotentialMatch=s.status==="complete"&&s.count>0;return <article className={`${s.status}${hasPotentialMatch?" potential":""}`} key={s.key}><div className="sourceCardTop"><span className={`sourceBadge ${s.key.toLowerCase()}`}>{s.key}</span><span className="sourceStatus"><i/>{hasPotentialMatch?`Potential match${s.count===1?"":"es"}`:s.status==="complete"?"Checked":s.status==="review"?"Manual review":"Unavailable"}</span></div><h3>{s.name}</h3><p>{s.status==="complete"?`${s.count} potential match${s.count===1?"":"es"}`:s.message||"Could not be checked"}</p><dl><div><dt>Checked</dt><dd>{formatScreeningTimestamp(s.checkedAt)}</dd></div>{s.snapshotDownloads&&<><div><dt>Consolidated list downloaded</dt><dd>{formatScreeningTimestamp(s.snapshotDownloads.consolidated)}</dd></div><div><dt>Official Journal downloaded</dt><dd>{formatScreeningTimestamp(s.snapshotDownloads.journal)}</dd></div></>}{s.lastUpdated&&<div><dt>Source updated</dt><dd>{formatScreeningTimestamp(s.lastUpdated)}</dd></div>}{s.version&&<div><dt>Dataset reference</dt><dd><details className="datasetReference"><summary>View reference</summary><code>{s.version}</code></details></dd></div>}</dl></article>})}</div></section>
+      <section className="resultSection sourceSection"><div className="resultSectionHead"><div><h2>What was checked</h2></div><p>Each source keeps its own status, full checked time and dataset reference.</p></div><div className="sourceReport">{sources.map(s=>{const hasPotentialMatch=s.status==="complete"&&s.count>0;return <article className={`${s.status}${hasPotentialMatch?" potential":""}`} key={s.key}><div className="sourceCardTop"><span className={`sourceBadge ${s.key.toLowerCase()}`}>{s.key}</span><span className="sourceStatus"><i/>{hasPotentialMatch?`Potential match${s.count===1?"":"es"}`:s.status==="complete"?"Checked":s.status==="review"?"Manual review":"Unavailable"}</span></div><h3>{s.name}</h3><p>{s.status==="complete"?`${s.count} potential match${s.count===1?"":"es"}`:s.message||"Could not be checked"}</p><dl><div><dt>Checked</dt><dd>{formatScreeningTimestamp(s.checkedAt)}</dd></div>{s.snapshotDownloads&&<><div><dt>Consolidated list downloaded</dt><dd>{formatScreeningTimestamp(s.snapshotDownloads.consolidated)}</dd></div><div><dt>Official Journal downloaded</dt><dd>{formatScreeningTimestamp(s.snapshotDownloads.journal)}</dd></div></>}{s.lastUpdated&&<div><dt>Source updated</dt><dd>{formatScreeningTimestamp(s.lastUpdated)}</dd></div>}{s.version&&<div><dt>Dataset reference</dt><dd><details className="datasetReference"><summary>View reference</summary><code>{s.version}</code></details></dd></div>}</dl></article>})}</div></section>
 
       <section className="resultSection findingsSection">
         {results.length>0?<details className="findingsDisclosure" key={screeningId}>
@@ -324,25 +326,7 @@ export default function ScreeningPage(){
         </>}
       </section>
 
-      {webSearches.length>0&&<section className="resultSection webSection"><div className={`webChecks ${webExpanded?"expanded":""}`}><button type="button" className="webToggle" aria-expanded={webExpanded} aria-controls="web-intelligence-panel" onClick={()=>setWebExpanded(open=>!open)}><span><small className="panelKicker">HUMAN REVIEW</small><strong>Adverse media</strong><em>{adverseMedia.status==="complete"?(adverseMedia.articles.length?`${adverseMedia.articles.length} web results to review`:"No name mentions in returned results"):"Focused web searches for adverse-media indicators"}</em></span><span className="resultDisclosureAction">{webExpanded?"Hide searches":"Review searches"}</span></button>{webExpanded&&<div className="webPanel" id="web-intelligence-panel">
-          <div className="adverseMedia">
-            <div role="status">
-              {adverseMedia.status==="disabled"&&<p>Automatic web search is disabled. Use the manual searches below.</p>}
-              {adverseMedia.status==="loading"&&<p>Searching for articles…</p>}
-              {adverseMedia.status==="unavailable"&&<p>Web search unavailable. Use the manual searches below.</p>}
-              {adverseMedia.status==="complete"&&!adverseMedia.articles.length&&<p>Automatic search completed. No returned titles or search excerpts mentioned the searched name or its supported variants. This does not confirm that adverse media is absent. Continue with the manual searches below.</p>}
-            </div>
-            {adverseMedia.status==="complete"&&adverseMedia.articles.length>0&&<>
-              <h3>Possible name mentions</h3><p>These are fresh web results. They are not part of the saved official-source snapshot or PDF.</p>
-              <p>Full names and, for people with middle names, first-and-last-name variants are searched. Open each original page and compare identifiers; a name mention is not a verified identity match.</p>
-              <ul>{adverseMedia.articles.map(article=><li key={article.url}>
-                <a href={article.url} target="_blank" rel="noopener noreferrer">{article.title}</a>
-                <small>{article.matchedName&&<>Possible shorter-name mention: {article.matchedName} · </>}{article.publisher}{article.date&&<> · Page date <time dateTime={article.date}>{article.date}</time></>}</small>
-              </li>)}</ul>
-            </>}
-            <h3>Manual searches</h3>
-          </div>
-          <div className="webLinkGrid">{webSearches.map(w=><a href={w.href} target="_blank" rel="noopener noreferrer" key={w.term}><span>↗</span><div><strong>{w.label}</strong><small>{w.query}</small></div><b>Open external search</b></a>)}</div><p className="webNote">External results are dynamic, may concern another person with the same name and are not proof of wrongdoing. Retain relevant evidence separately.</p></div>}</div></section>}
+      {webSearches.length>0&&<AdverseMediaPanel adverseMedia={adverseMedia} webSearches={webSearches} expanded={webExpanded} onToggle={()=>setWebExpanded(open=>!open)}/>}
       <div className="resultNotice"><span>i</span><p><strong>Tracevia supports human review; it does not make a legal determination.</strong> Verify potential matches using official evidence and reliable identifiers before taking action.</p></div>
     </div>
     </section>

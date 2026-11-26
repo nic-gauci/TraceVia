@@ -1,7 +1,8 @@
 import { activeWorkspaceMembership } from "../../../lib/workspace-membership";
 import { NextResponse } from "next/server";
 import { searchAdverseMedia, type AdverseMediaResult } from "../../../lib/adverse-media";
-import { getBearerToken, getSupabaseForToken } from "../../../lib/supabase-server";
+import { reserveAdverseMediaSearch } from "../../../lib/adverse-media-quota";
+import { getBearerToken, getSupabaseAdmin, getSupabaseForToken } from "../../../lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,10 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (error) return respond({ status: "unavailable" }, 503);
     if (!screening) return respond({ status: "unavailable" }, 404);
+
+    const quota = await reserveAdverseMediaSearch(getSupabaseAdmin(), { organisationId: membership.organisation_id, userId: user.id, screeningId: id });
+    if (quota === "limited") return respond({ status: "limited" }, 429);
+    if (quota === "error") return respond({ status: "unavailable" }, 503);
 
     const articles = await searchAdverseMedia(screening.subject_name, apiKey, screening.subject_type==="business"?"business":"person");
     return respond({ status: "complete", articles });

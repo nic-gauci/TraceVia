@@ -1,11 +1,13 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { getSupabaseBrowserClient } from "./lib/supabase";
 import { emailConfirmationUrl, pendingEmailKey } from "./lib/email-confirmation";
 import { meetsPasswordPolicy, passwordRequirements } from "./lib/password-policy";
+import { useBrowserValue } from "./lib/use-browser-value";
 import AppHeader from "./AppHeader";
+import PasswordChecklist from "./PasswordChecklist";
 import PasswordVisibilityButton from "./PasswordVisibilityButton";
 
 type AuthMode = "login" | "register";
@@ -19,10 +21,10 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
   const [password,setPassword]=useState("");
   const [confirmPassword,setConfirmPassword]=useState("");
   const [loading,setLoading]=useState(false);
-  const [recovering,setRecovering]=useState(false);
-  useEffect(()=>{
-    if(!registering&&new URLSearchParams(window.location.search).has("recover"))setRecovering(true);
-  },[registering]);
+  // `?recover` opens the recovery form; an explicit choice on the page overrides it.
+  const recoverRequested=useBrowserValue(()=>new URLSearchParams(window.location.search).has("recover"),false);
+  const [recoveringChoice,setRecovering]=useState<boolean|null>(null);
+  const recovering=recoveringChoice??(!registering&&recoverRequested);
 
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -99,9 +101,9 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
       {registering&&<aside className="authStory">
         <div className="authOrb authOrbOne"/><div className="authOrb authOrbTwo"/>
         <div className="authStoryInner">
-          <span className="authEyebrow"><i/> CLEARCHECK WORKSPACE</span>
+          <span className="authEyebrow"><i/> TRACEVIA WORKSPACE</span>
           <h2>{registering?<>A clearer way to manage <em>sanctions screening.</em></>:<>Welcome back to your <em>compliance workspace.</em></>}</h2>
-          <p>{registering?"Create your workspace to run checks, keep an audit trail and prepare for saved screening history.":"Log in to continue screening people and businesses across official risk sources."}</p>
+          <p>{registering?"Create your workspace to run checks, keep an audit trail and save your screening history.":"Log in to continue screening people and businesses across official risk sources."}</p>
           <div className="authAssurance">
             <div><b>01</b><span><strong>Evidence-linked results</strong><small>Source links to help you review matches</small></span></div>
             <div><b>02</b><span><strong>Documented reviews</strong><small>Timestamped reports ready to retain</small></span></div>
@@ -122,8 +124,8 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
             </div></fieldset>}
             {registering&&<fieldset className="authGroup"><legend>Workspace</legend><label>Company or organisation <span>Optional</span><input name="company" autoComplete="organization" placeholder="Organisation name"/></label></fieldset>}
             <fieldset className="authGroup"><legend>{registering?"Security":"Account details"}</legend><label>Work email<input name="email" type="email" autoComplete="email" required placeholder="name@company.com" value={email} onChange={event=>setEmail(event.target.value)}/></label>
-            <label>Password <span>{registering?"8+ characters":""}</span><div className="passwordField"><input name="password" aria-label="Password" type={showPassword?"text":"password"} autoComplete={registering?"new-password":"current-password"} minLength={registering?8:undefined} required placeholder={registering?"Create a secure password":"Enter your password"} value={password} onChange={event=>setPassword(event.target.value)}/><PasswordVisibilityButton visible={showPassword} onToggle={()=>setShowPassword(value=>!value)}/></div></label>
-            {registering&&<><label>Confirm password<input name="confirmPassword" type={showPassword?"text":"password"} autoComplete="new-password" minLength={8} required placeholder="Repeat your password" value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></label><div className="passwordChecks" aria-live="polite"><span className={password.length>=8?"met":""}>✓ At least 8 characters</span><span className={/[a-z]/.test(password)&&/[A-Z]/.test(password)?"met":""}>✓ Upper and lowercase letters</span><span className={/\d/.test(password)&&/[^A-Za-z0-9]/.test(password)?"met":""}>✓ Number and symbol</span><span className={password&&password===confirmPassword?"met":""}>✓ Passwords match</span></div></>}
+            <label>Password <span>{registering?"8+ characters, mixed case, number, symbol":""}</span><div className="passwordField"><input name="password" aria-label="Password" type={showPassword?"text":"password"} autoComplete={registering?"new-password":"current-password"} minLength={registering?8:undefined} required placeholder={registering?"Create a secure password":"Enter your password"} value={password} onChange={event=>setPassword(event.target.value)}/><PasswordVisibilityButton visible={showPassword} onToggle={()=>setShowPassword(value=>!value)}/></div></label>
+            {registering&&<><label>Confirm password<input name="confirmPassword" type={showPassword?"text":"password"} autoComplete="new-password" minLength={8} required placeholder="Repeat your password" value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></label><PasswordChecklist password={password} confirm={confirmPassword}/></>}
             </fieldset>
             {!registering&&<div className="authOptions"><span>On a shared device, log out when you finish.</span><button type="button" disabled={loading} onClick={()=>{setPassword("");setShowPassword(false);setError("");setRecovering(true)}}>Forgot password?</button></div>}
             {registering&&<label className="termsCheck"><input type="checkbox" required/><span>I agree to the <Link href="/terms" target="_blank">Terms of Use</Link> and understand that screening results require human review.</span></label>}

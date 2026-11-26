@@ -12,7 +12,7 @@ const sections=[
   {id:"overview",label:"Overview",href:"/account"},
   {id:"screening",label:"Screening",href:"/screening"},
   {id:"clients",label:"Clients",href:"/workspace?view=clients"},
-  {id:"reviews",label:"Reviews due",href:"/workspace?view=monitoring"},
+  {id:"reviews",label:"Client reviews",href:"/workspace?view=monitoring"},
   {id:"history",label:"History",href:"/account?tab=screenings"},
   {id:"billing",label:"Billing",href:"/account?tab=billing"},
   {id:"settings",label:"Settings",href:"/account?tab=settings"},

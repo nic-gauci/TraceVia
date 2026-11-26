@@ -22,7 +22,7 @@ test("checkout returns through the success screen and live charging is gated",as
 });
 
 test("Stripe credit fulfilment and purchase history use one idempotent provider reference",async()=>{
-  const [confirm,webhook,billingEvents,migration,account]=await Promise.all([read("../app/api/billing/confirm/route.ts"),read("../app/api/billing/webhook/route.ts"),read("../app/lib/billing-events.ts"),read("../supabase/migrations/20260803020402_billing_audit_privacy_controls.sql"),read("../app/account/page.tsx")]);
+  const [confirm,webhook,billingEvents,migration,account]=await Promise.all([read("../app/api/billing/confirm/route.ts"),read("../app/api/billing/webhook/route.ts"),read("../app/lib/billing-events.ts"),read("../supabase/migrations/20260803020402_billing_audit_privacy_controls.sql"),read("../app/account/BillingTab.tsx")]);
   assert.match(confirm,/process_stripe_event_v2/);
   assert.match(confirm,/process_stripe_event"/);
   assert.match(webhook,/process_stripe_event_v2/);
@@ -33,7 +33,7 @@ test("Stripe credit fulfilment and purchase history use one idempotent provider 
   assert.match(migration,/on conflict \(stripe_event_id\) do nothing/i);
   assert.match(migration,/credit_ledger.*external_reference/is);
   assert.match(migration,/amount_paid_cents/);
-  assert.match(account,/PURCHASE HISTORY/);
+  assert.match(account,/Payments &amp; credits/);
   assert.match(account,/payment_status/);
   assert.equal(isMissingStripeV2Function({code:"PGRST202",message:"Could not find process_stripe_event_v2"}),true);
   assert.equal(isMissingStripeV2Function({code:"23505",message:"duplicate"}),false);

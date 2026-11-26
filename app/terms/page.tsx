@@ -1,6 +1,6 @@
 import LegalPage from "../LegalPage";
 import type { Metadata } from "next";
-export const metadata:Metadata={title:"Terms of use — Tracevia",description:"Terms for using the Tracevia screening workspace."};
+export const metadata:Metadata={title:"Terms of use — Tracevia",description:"Terms for using the Tracevia screening workspace.",alternates:{canonical:"/terms"}};
 
 const sections=[{id:"service",label:"The service"},{id:"review",label:"Human review"},{id:"responsibilities",label:"Your responsibilities"},{id:"accounts",label:"Accounts and security"},{id:"third-party",label:"Third-party material"},{id:"billing",label:"Billing"},{id:"refunds",label:"Refunds"},{id:"availability",label:"Availability and liability"},{id:"changes",label:"Changes"}];
 
