@@ -47,6 +47,18 @@ test("live payments require both operational and legal launch approval",async()=
   assert.match(stripe,/sk_live_/);
 });
 
+test("live source checks retry once, recheck failures quickly and log only the failure reason",async()=>{
+  const [health,log]=await Promise.all([read("../app/api/health/route.ts"),read("../app/lib/server-log.ts")]);
+  assert.match(health,/checkWithRetry\("unConsolidated",checkUN/);
+  assert.match(health,/checkWithRetry\("maltaArb",checkMalta/);
+  assert.match(health,/FAILURE_CACHE_MS=30\*1000/);
+  assert.match(health,/healthy\?CACHE_MS:FAILURE_CACHE_MS/);
+  assert.match(health,/UN_TIMEOUT_MS=45\*1000/);
+  assert.match(health,/checkWithRetry\("unConsolidated",checkUN,checkedAt,false\)/);
+  assert.match(health,/if\(first\.timedOut&&!retryAfterTimeout\)return first;/);
+  assert.match(log,/event:"tracevia\.source_check_failed",source,attempt,reason:reason\.slice\(0,200\)/);
+});
+
 test("health monitoring validates EU snapshots without an arbitrary age expiry",async()=>{
   const [health,screening]=await Promise.all([read("../app/api/health/route.ts"),read("../app/api/screen/route.ts")]);
   assert.doesNotMatch(health,/ageHours<=36/);

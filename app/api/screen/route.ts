@@ -27,7 +27,9 @@ const CACHE_MS = 15 * 60 * 1000;
 
 function norm(v:string){return normalizeName(v)}
 function score(candidate:string, query:string){return matchNames([candidate],query).confidence}
-async function fetchText(url:string,options?:RequestInit){const response=await fetch(url,{...options,cache:"no-store",signal:AbortSignal.timeout(35000),headers:{"User-Agent":"Tracevia/1.0 official-list-screening",...(options?.headers||{})}});if(!response.ok)throw new Error(`Source returned ${response.status}`);return response.text()}
+// The UN list is a 2.2 MB file behind a redirect; downloads took 11–23 s in November 2026.
+const UN_TIMEOUT_MS = 45 * 1000;
+async function fetchText(url:string,options?:RequestInit,timeoutMs=35000){const response=await fetch(url,{...options,cache:"no-store",signal:AbortSignal.timeout(timeoutMs),headers:{"User-Agent":"Tracevia/1.0 official-list-screening",...(options?.headers||{})}});if(!response.ok)throw new Error(`Source returned ${response.status}`);return response.text()}
 async function loadEUConsolidated(){
   if(euConsolidatedCache&&Date.now()-euConsolidatedCache.at<CACHE_MS)return euConsolidatedCache;
   const admin=getSupabaseAdmin(),{data:snapshot,error}=await admin.from("source_snapshots").select("storage_bucket,storage_path,checksum_sha256,row_count,refreshed_at,status,error_message").eq("source_key",EU_SOURCE_KEY).maybeSingle();
@@ -93,7 +95,7 @@ async function screenEU(query:string,subjectType:"person"|"business"){
   }
 }
 async function screenUN(query:string,subjectType:"person"|"business"){
-  const now=Date.now();if(!unCache||now-unCache.at>CACHE_MS)unCache={text:await fetchText(UN_XML),at:now};
+  const now=Date.now();if(!unCache||now-unCache.at>CACHE_MS)unCache={text:await fetchText(UN_XML,undefined,UN_TIMEOUT_MS),at:now};
   if(unCache.text.length<100_000)throw new Error("UN consolidated list failed validation");
   const screened=screenUNConsolidatedXml(unCache.text,query,subjectType),generatedAt=screened.generatedAt?new Date(screened.generatedAt).getTime():NaN;
   if(!Number.isFinite(generatedAt)||now-generatedAt>UN_SOURCE_MAX_AGE_MS)throw new Error("UN consolidated list is older than 72 hours");
