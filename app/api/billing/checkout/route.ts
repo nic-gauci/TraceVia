@@ -36,7 +36,7 @@ export async function POST(request:NextRequest){
     }
     if(!customerId){
       stage="customer_create";
-      const customer=await stripeRequest("customers",new URLSearchParams({email:user.email||"","metadata[organisation_id]":membership.organisation_id}),`clearcheck-customer-${membership.organisation_id}`);
+      const customer=await stripeRequest("customers",new URLSearchParams({email:user.email||"","metadata[organisation_id]":membership.organisation_id}),`tracevia-customer-${membership.organisation_id}`);
       customerId=String(customer.id);
       await admin.from("billing_customers").upsert({organisation_id:membership.organisation_id,stripe_customer_id:customerId});
     }
@@ -49,7 +49,7 @@ export async function POST(request:NextRequest){
       params.set("subscription_data[metadata][price_id]",priceId);
     }
     stage="checkout_session";
-    const session=await stripeRequest("checkout/sessions",params,`clearcheck-checkout-${membership.organisation_id}-${plan.id}-${crypto.randomUUID()}`);
+    const session=await stripeRequest("checkout/sessions",params,`tracevia-checkout-${membership.organisation_id}-${plan.id}-${crypto.randomUUID()}`);
     return NextResponse.json({url:session.url});
   }catch(error){const incidentId=logServerError(`billing.checkout.${stage}`,error);return NextResponse.json({error:"Checkout could not be created. Try again or contact support with the reference shown.",incidentId},{status:503})}
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { legacyThemeKey, themeKey } from "./lib/head-script";
 
 // The head script sets data-theme before hydration; every toggle on the page
 // follows that attribute, so there is no copied state to keep in sync.
@@ -21,7 +22,8 @@ export default function ThemeButton(){
     document.documentElement.dataset.theme=next;
     document.documentElement.style.colorScheme=next;
     try {
-      localStorage.setItem("clearcheck-theme",next);
+      localStorage.setItem(themeKey,next);
+      localStorage.removeItem(legacyThemeKey);
     } catch {
       // The theme still works for this page when browser storage is unavailable.
     }

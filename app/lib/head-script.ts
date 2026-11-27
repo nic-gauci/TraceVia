@@ -8,8 +8,11 @@
  *    refresh still fall back to the client-side check in HomeSessionRedirect.
  */
 export const cookieNoticeKey = "tracevia-cookie-notice";
+export const themeKey = "tracevia-theme";
+/** Saved by earlier releases; still read so existing visitors keep their theme. */
+export const legacyThemeKey = "clearcheck-theme";
 
-export const headScript = `(()=>{const d=document.documentElement;try{const saved=localStorage.getItem("clearcheck-theme");const theme=saved==="dark"||saved==="light"?saved:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=theme;d.style.colorScheme=theme}catch{d.dataset.theme="light"}
+export const headScript = `(()=>{const d=document.documentElement;try{const saved=localStorage.getItem("${themeKey}")??localStorage.getItem("${legacyThemeKey}");const theme=saved==="dark"||saved==="light"?saved:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=theme;d.style.colorScheme=theme}catch{d.dataset.theme="light"}
 try{if(localStorage.getItem("${cookieNoticeKey}"))d.dataset.cookieNotice="seen"}catch{}
 if(location.pathname!=="/")return;
 const q=new URLSearchParams(location.search);

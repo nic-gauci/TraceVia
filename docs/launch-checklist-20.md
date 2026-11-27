@@ -1,4 +1,4 @@
-# ClearCheck launch checklist
+# Tracevia launch checklist
 
 Reviewed 12 November 2026 against the local private-beta branch. Production settings, live payments and the handling of real privacy requests require separate verification.
 

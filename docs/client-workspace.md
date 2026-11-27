@@ -1,6 +1,6 @@
 # Client lifecycle workspace — implementation status
 
-This is ClearCheck's initial client-lifecycle workspace, not KYCP feature parity or a declaration of launch readiness. The existing screening, account, billing and PDF flows are preserved.
+This is Tracevia's initial client-lifecycle workspace, not KYCP feature parity or a declaration of launch readiness. The existing screening, account, billing and PDF flows are preserved.
 
 ## Available locally
 

@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Worker name in your Cloudflare account. `npm run deploy` builds and uploads it.
+  "name": "tracevia",
+  // The runtime behaviour the app is tested against. Change it deliberately, then re-test.
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./worker/index.ts",
+  "assets": {
+    "directory": "dist/client",
+    "not_found_handling": "none",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  // Keep settings added in the Cloudflare dashboard when deploying.
+  "keep_vars": true
+  // Once the domain is active in this Cloudflare account, attach it here so every
+  // deploy keeps it (or add it under Workers > tracevia > Settings > Domains & Routes):
+  // , "routes": [{ "pattern": "tracevia.com.mt", "custom_domain": true }]
+}

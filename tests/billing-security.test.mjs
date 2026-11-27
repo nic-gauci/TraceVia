@@ -18,7 +18,7 @@ test("checkout returns through the success screen and live charging is gated",as
   assert.match(stripe,/ALLOW_LIVE_STRIPE/);
   assert.match(stripe,/sk_live_/);
   assert.equal(resolveAppUrl("http://localhost:3000","http://localhost:3002"),"http://localhost:3002");
-  assert.equal(resolveAppUrl("https://clearcheck.example","https://attacker.example"),"https://clearcheck.example");
+  assert.equal(resolveAppUrl("https://tracevia.example","https://attacker.example"),"https://tracevia.example");
 });
 
 test("Stripe credit fulfilment and purchase history use one idempotent provider reference",async()=>{

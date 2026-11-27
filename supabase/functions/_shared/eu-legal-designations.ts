@@ -40,7 +40,7 @@ SELECT DISTINCT ?expression ?item WHERE {
 }
 
 export async function fetchCellarBindings(query:string){
-  const response=await fetch(SPARQL_ENDPOINT,{method:"POST",headers:{Accept:"application/sparql-results+json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","User-Agent":"ClearCheck/1.0 EU-legal-designation-sync"},body:new URLSearchParams({query,format:"application/sparql-results+json"}),signal:AbortSignal.timeout(60_000)});
+  const response=await fetch(SPARQL_ENDPOINT,{method:"POST",headers:{Accept:"application/sparql-results+json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","User-Agent":"Tracevia/1.0 EU-legal-designation-sync"},body:new URLSearchParams({query,format:"application/sparql-results+json"}),signal:AbortSignal.timeout(60_000)});
   if(!response.ok)throw new Error(`EU Cellar returned ${response.status}`);
   const payload=await response.json() as {results?:{bindings?:Array<Record<string,{value?:string}>>}};
   if(!Array.isArray(payload.results?.bindings))throw new Error("EU Cellar returned an invalid response");
@@ -97,7 +97,7 @@ export async function collectEUOfficialJournalDataset(now=new Date()){
   for(let index=0;index<available.length;index+=6){
     const batch=available.slice(index,index+6);
     const documents=await Promise.all(batch.map(async act=>{
-      const response=await fetch(act.itemUrl!,{headers:{Accept:"application/xhtml+xml,text/html","User-Agent":"ClearCheck/1.0 EU-legal-designation-sync"},signal:AbortSignal.timeout(45_000)});
+      const response=await fetch(act.itemUrl!,{headers:{Accept:"application/xhtml+xml,text/html","User-Agent":"Tracevia/1.0 EU-legal-designation-sync"},signal:AbortSignal.timeout(45_000)});
       if(!response.ok)throw new Error(`EU Cellar document returned ${response.status}`);
       return{act,xhtml:await response.text()};
     }));

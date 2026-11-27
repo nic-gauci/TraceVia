@@ -42,7 +42,8 @@ test("server secrets are not exposed through NEXT_PUBLIC variables",async()=>{
 test("live payments require both operational and legal launch approval",async()=>{
   const stripe=await read("../app/lib/stripe.ts");
   assert.match(stripe,/ALLOW_LIVE_STRIPE/);
-  assert.match(stripe,/CLEARCHECK_LEGAL_IDENTITY_COMPLETE/);
+  assert.match(stripe,/TRACEVIA_LEGAL_IDENTITY_COMPLETE/);
+  assert.match(stripe,/CLEARCHECK_LEGAL_IDENTITY_COMPLETE/, "the earlier setting name keeps working");
   assert.match(stripe,/sk_live_/);
 });
 

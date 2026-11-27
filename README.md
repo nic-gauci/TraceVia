@@ -55,6 +55,25 @@ Each automatic search is recorded as a `screening.adverse_media_search` audit ev
 
 Canonical links, `robots.txt` and `sitemap.xml` use `APP_URL` (`app/lib/site-url.ts`). Update `APP_URL` in the hosted runtime settings when the site moves to a custom domain.
 
-### Building for Sites hosting
+## Deploying to Cloudflare
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the build environment before running `npm run build`. The browser bundle uses those public values at build time. The Worker also uses the hosted runtime settings. Keep the Supabase secret key and other provider secrets in the runtime settings.
+The app builds to a Cloudflare Worker described by `wrangler.jsonc`.
+
+1. **Once:** create a Cloudflare account and run `npx wrangler login`.
+2. **Public values:** the build includes `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from your environment or `.env.local`. Make sure they are the production Supabase project's values before deploying. Every other setting is read when the site runs.
+3. **Runtime settings, once:** add each with `npx wrangler secret put NAME`. Secrets are encrypted and kept across deploys.
+   - `SUPABASE_SECRET_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
+   - `APP_URL`: the site's address, for example `https://tracevia.com.mt`
+   - Optional: `STRIPE_PRICE_SINGLE`, `STRIPE_PRICE_BUNDLE_20`, `STRIPE_PRICE_MONTHLY_100`, `ENABLE_ADVERSE_MEDIA` with `BRAVE_SEARCH_API_KEY`
+   - Leave `ALLOW_LIVE_STRIPE` and `TRACEVIA_LEGAL_IDENTITY_COMPLETE` unset until every item in `docs/launch-gates.md` is approved. The earlier name `CLEARCHECK_LEGAL_IDENTITY_COMPLETE` is still accepted.
+4. **Deploy:** run `npm run deploy`. The first deploy prints a `…workers.dev` address.
+5. **Domain:** once the domain uses Cloudflare's nameservers, add it under **Workers → tracevia → Settings → Domains & Routes**, or uncomment `routes` in `wrangler.jsonc`.
+6. **Outside services:** add the new address to Supabase Auth (Site URL and redirect URLs, including `/check-email?confirm=1`, `/reset-password` and `/join`). Add a Stripe webhook endpoint for it, then save that endpoint's signing secret as `STRIPE_WEBHOOK_SECRET`.
+
+To keep the site private until launch, put it behind **Cloudflare Zero Trust → Access** and allow only invited email addresses.
+
+`EU_FSF_CRAWLER_TOKEN` and `SOURCE_SYNC_SECRET` belong to the Supabase Edge Function, not the Worker.
+
+### ChatGPT Sites (until it is retired)
+
+`.openai/hosting.json` and `build/sites-vite-plugin.ts` package the build for the earlier ChatGPT Sites deployment. Remove both when that site is switched off.

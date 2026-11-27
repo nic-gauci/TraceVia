@@ -56,9 +56,9 @@ export async function GET(){
     const sources={euConsolidated,euOfficialJournal,unConsolidated:live.unConsolidated,maltaArb:live.maltaArb};
     const sourceHealthy=Object.values(sources).every(source=>source.healthy);
     const refreshAttention=Object.values(sources).some(source=>source.refreshAttention);
-    return NextResponse.json({status:sourceHealthy?(refreshAttention?"attention":"ok"):"degraded",service:"clearcheck",time,sources},{status:sourceHealthy?200:503,headers:{"Cache-Control":"no-store"}});
+    return NextResponse.json({status:sourceHealthy?(refreshAttention?"attention":"ok"):"degraded",service:"tracevia",time,sources},{status:sourceHealthy?200:503,headers:{"Cache-Control":"no-store"}});
   }catch{
     const unavailable={status:"unavailable" as const,healthy:false,lastUpdated:null,checkedAt:time,ageHours:null,rowCount:0,message:"Source health check failed."};
-    return NextResponse.json({status:"degraded",service:"clearcheck",time,sources:{euConsolidated:unavailable,euOfficialJournal:unavailable,unConsolidated:unavailable,maltaArb:unavailable}},{status:503,headers:{"Cache-Control":"no-store"}});
+    return NextResponse.json({status:"degraded",service:"tracevia",time,sources:{euConsolidated:unavailable,euOfficialJournal:unavailable,unConsolidated:unavailable,maltaArb:unavailable}},{status:503,headers:{"Cache-Control":"no-store"}});
   }
 }

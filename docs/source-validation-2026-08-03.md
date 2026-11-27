@@ -14,6 +14,6 @@
 
 Council Implementing Regulation (EU) 2026/1358 lists Alina JUC from 15 June 2026. It publishes DOB 5 November 2000, place of birth Rîbnița, Republic of Moldova, female gender and nationality of the Republic of Moldova. Evidence: https://eur-lex.europa.eu/eli/reg_impl/2026/1358/oj/eng/pdf
 
-## ClearCheck handling
+## Tracevia handling
 
 The consolidated file remains the primary machine-readable EU source. A separately labelled, dated Official Journal supplement records verified legal designations missing from that file. The supplement currently detects Alina JUC and links directly to EUR-Lex. If the consolidated snapshot is unavailable/stale or the supplement review is older than seven days, the EU source and overall screening are incomplete.

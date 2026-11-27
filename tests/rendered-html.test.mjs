@@ -3,6 +3,9 @@ import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 import { stubSupabaseFetch } from "./helpers/supabase-fetch-stub.mjs";
 
+async function readArea(dir){const {readdir}=await import("node:fs/promises");const base=new URL(`../app/${dir}/`,import.meta.url);const files=(await readdir(base)).filter(name=>/\.tsx?$/.test(name)).sort();return (await Promise.all(files.map(name=>readFile(new URL(name,base),"utf8")))).join("\n")}
+
+
 stubSupabaseFetch();
 
 async function render(path="/") {
@@ -57,15 +60,15 @@ test("shared headers provide a persistent accessible light and dark theme",async
   assert.match(themeButton,/className="themeToggle"/);
   assert.match(themeButton,/Switch to light mode/);
   assert.match(themeButton,/Switch to dark mode/);
-  assert.match(themeButton,/localStorage\.setItem\("clearcheck-theme",next\)/);
+  assert.match(themeButton,/localStorage\.setItem\(themeKey,next\);\s*localStorage\.removeItem\(legacyThemeKey\)/);
   assert.match(layout,/prefers-color-scheme: dark/);
-  assert.match(layout,/clearcheck-theme/);
+  assert.match(layout,/themeKey = "tracevia-theme"/);
   assert.match(styles,/Final dark palette/);
   for(const surface of ["appHeader","authCard","dashboardPanel","resultSection","sourceRegister"]){assert.match(styles,new RegExp(surface))}
 });
 
 test("account screening history supports server-side search, review filters, sorting, and pagination",async()=>{
-  const account=await readFile(new URL("../app/account/page.tsx",import.meta.url),"utf8");
+  const account=await readArea("account");
   assert.match(account,/Search name or case reference/);
   assert.match(account,/All source results/);
   assert.match(account,/All review outcomes/);
@@ -99,7 +102,7 @@ test("account billing uses honest receipts and role-scoped team controls",async(
 });
 
 test("account overview shows monitored EU, UN, and Malta source health",async()=>{
-  const account=await readFile(new URL("../app/account/page.tsx",import.meta.url),"utf8");
+  const account=await readArea("account");
   assert.match(account,/<details className=\{`sourceStrip \$\{stripState\}`\}/);
   assert.match(account,/open=\{stripState==="unavailable"\|\|stripState==="attention"\}/);
   assert.match(account,/All \$\{healthStates\.length\} official sources are up to date/);
@@ -110,7 +113,7 @@ test("account overview shows monitored EU, UN, and Malta source health",async()=
 });
 
 test("screening API verifies a user and persists an audit record",async()=>{
-  const [source,page]=await Promise.all([readFile(new URL("../app/api/screen/route.ts",import.meta.url),"utf8"),readFile(new URL("../app/screening/page.tsx",import.meta.url),"utf8")]);
+  const [source,page]=await Promise.all([readFile(new URL("../app/api/screen/route.ts",import.meta.url),"utf8"),readArea("screening")]);
   assert.match(source,/export async function POST/);
   assert.doesNotMatch(source,/nextUrl\.searchParams|get\("q"\)/);
   assert.match(page,/fetch\("\/api\/screen",\{method:"POST"/);
@@ -125,7 +128,7 @@ test("screening API verifies a user and persists an audit record",async()=>{
 });
 
 test("result downloads use the shared professional report and local action errors",async()=>{
-  const [page,styles]=await Promise.all([readFile(new URL("../app/screening/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,styles]=await Promise.all([readArea("screening"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   assert.match(page,/import \{ downloadScreeningReport \} from "\.\.\/lib\/report"/);
   assert.match(page,/downloadScreeningReport\(currentRecord\)/);
   assert.doesNotMatch(page,/import \{ jsPDF \}|new jsPDF/);
@@ -135,7 +138,7 @@ test("result downloads use the shared professional report and local action error
 });
 
 test("result review requires evidence and opens external web searches safely",async()=>{
-  const [screeningPage,webPanel]=await Promise.all([readFile(new URL("../app/screening/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/screening/AdverseMediaPanel.tsx",import.meta.url),"utf8")]);
+  const [screeningPage,webPanel]=await Promise.all([readArea("screening"),readFile(new URL("../app/screening/AdverseMediaPanel.tsx",import.meta.url),"utf8")]);
   const page=screeningPage+webPanel;
   assert.match(page,/Record review decision/);
   assert.match(page,/reviewIdentifiers/);
@@ -150,7 +153,7 @@ test("result review requires evidence and opens external web searches safely",as
 });
 
 test("source coverage highlights completed sources with potential matches",async()=>{
-  const [page,styles]=await Promise.all([readFile(new URL("../app/screening/page.tsx",import.meta.url),"utf8"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
+  const [page,styles]=await Promise.all([readArea("screening"),readFile(new URL("../app/globals.css",import.meta.url),"utf8")]);
   assert.match(page,/hasPotentialMatch=s\.status==="complete"&&s\.count>0/);
   assert.match(page,/Potential match/);
   assert.match(styles,/article\.potential/);

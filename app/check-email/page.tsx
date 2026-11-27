@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import AppHeader from "../AppHeader";
 import { getSupabaseBrowserClient } from "../lib/supabase";
-import { emailConfirmationUrl, pendingEmailKey } from "../lib/email-confirmation";
+import { emailConfirmationUrl, legacyPendingEmailKey, pendingEmailKey } from "../lib/email-confirmation";
 
 export default function CheckEmailPage(){
   const [email,setEmail]=useState("");
@@ -18,7 +18,7 @@ export default function CheckEmailPage(){
   // Supabase consumes and clears it, so this must stay a mount effect.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(()=>{
-    setEmail(sessionStorage.getItem(pendingEmailKey)||"");
+    setEmail(sessionStorage.getItem(pendingEmailKey)||sessionStorage.getItem(legacyPendingEmailKey)||"");
     if(new URLSearchParams(window.location.search).get("confirm")!=="1")return;
 
     const fragment=new URLSearchParams(window.location.hash.slice(1));
@@ -37,6 +37,7 @@ export default function CheckEmailPage(){
           setConfirmation("invalid");return;
         }
         sessionStorage.removeItem(pendingEmailKey);
+        sessionStorage.removeItem(legacyPendingEmailKey);
         setConfirmation("confirmed");
       }catch{
         if(active)setConfirmation("invalid");

@@ -1,4 +1,4 @@
-# ClearCheck UX audit and fix backlog
+# Tracevia UX audit and fix backlog
 
 Audited the local preview on the `codex/signed-in-workspace` branch. The public pass covered the homepage, pricing, login, signup, confirmation and reset states, source and policy pages, and the checkout return screens. The signed-in Safari pass covered each sidebar destination, the client directory and queues, templates and integrations, all seven tabs on an existing client record, and saved match and incomplete results.
 
@@ -22,7 +22,7 @@ Work is on `codex/local-review-20261118`. This pass covered local application co
 - Saved screening timestamps have a readable fallback for invalid older values.
 - Review queues use the browser’s local calendar date, including the hours where the local date differs from UTC.
 - Client tools have consistent page-title capitalisation and a fallback for an unknown view.
-- Missing pages provide navigation back to ClearCheck. Rendering errors provide a retry and a homepage link.
+- Missing pages provide navigation back to Tracevia. Rendering errors provide a retry and a homepage link.
 - PDF wrapping measures text using the font and size used to draw it. Lengthy match evidence continues inside page margins across additional pages. Reports with no recorded web queries explain that state.
 
 ### Verified

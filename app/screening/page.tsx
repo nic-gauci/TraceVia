@@ -4,18 +4,20 @@ import { activeWorkspaceMembership } from "../lib/workspace-membership";
 import { FormEvent, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { hasUnsavedReview, savedReviewDraft } from "../lib/review-draft.js";
-import { displayScreeningMatch } from "../lib/display-screening-match.js";
-import CopyMatchedName from "../CopyMatchedName";
 import { describeScreeningCoverage } from "../lib/screening-coverage.js";
 import WorkspaceShell from "../WorkspaceShell";
 import { getSupabaseBrowserClient } from "../lib/supabase";
 import { downloadScreeningReport } from "../lib/report";
 import { useSourceHealth } from "../lib/use-source-health";
-import { matchedEvidenceHref } from "../lib/evidence-link";
-import { formatScreeningTimestamp, type SavedScreening } from "../lib/screening";
+import type { SavedScreening } from "../lib/screening";
 import type { Client } from "../lib/clients";
 import type { AdverseMediaResult } from "../lib/adverse-media";
 import AdverseMediaPanel from "./AdverseMediaPanel";
+import OfficialFindings from "./OfficialFindings";
+import ResultReview from "./ResultReview";
+import ScreeningForm from "./ScreeningForm";
+import SourceCoverage from "./SourceCoverage";
+import { reviewValidationMessage, type ReviewDisposition, type Result, type SourceStatus, type WebSearch } from "./types";
 
 const sourceHealthNames:Record<string,string>={
   euConsolidated:"EU consolidated list",
@@ -24,11 +26,6 @@ const sourceHealthNames:Record<string,string>={
   maltaArb:"Malta court orders",
 };
 
-type Result = { source:string; sourceClass:string; name:string; type:string; confidence:number; detail:string; meta:string[]; href:string; aliases?:string[];dateOfBirth?:string;nationalities?:string[];identificationNumbers?:string[];matchReason?:string;legalBasis?:string };
-type SourceStatus = { key:string; name:string; status:"complete"|"unavailable"|"review"; count:number; checkedAt:string; message?:string;sourceUrl?:string;version?:string;lastUpdated?:string; snapshotDownloads?:{consolidated:string;journal:string};licence?:string };
-type WebSearch = { term:string; label:string; query:string; href:string };
-type ReviewDisposition="under_review"|"false_positive"|"confirmed_match"|"more_information_required"|"escalated";
-function reviewValidationMessage(notes:string,identifiers:string){if(identifiers.trim().length<3)return "Add the identifiers you checked, or explain why none were available.";if(notes.trim().length<20)return `Add at least ${20-notes.trim().length} more character${20-notes.trim().length===1?"":"s"} to the evidence and reasoning.`;return "Ready to save to the audit trail."}
 
 export default function ScreeningPage(){
   const [subjectType,setSubjectType]=useState<"person"|"business">("person");
@@ -263,24 +260,7 @@ export default function ScreeningPage(){
     {sourceHealth==="degraded"&&<p className="searchError" role="status">
       {unavailableSources.length?`Unavailable: ${unavailableSources.join(", ")}. A screening may be incomplete.`:"Source status could not be verified. Check coverage before relying on the result."}
     </p>}
-    <div className="screenCard" id="screen">
-      <div className="screenCardHead"><div><h2>Screen a person or business</h2></div><span className={`liveBadge ${sourceHealth}`}><i/> {sourceHealth==="checking"?"Checking sources":sourceHealth==="available"?"Official sources available":sourceHealth==="attention"?"Refresh check due":"Source issue detected"}</span></div>
-      <div className="typeTabs" role="tablist" aria-label="Subject type"><button type="button" role="tab" aria-selected={subjectType==="person"} className={subjectType==="person"?"active":""} onClick={()=>setSubjectType("person")}><span aria-hidden="true">●</span> Person</button><button type="button" role="tab" aria-selected={subjectType==="business"} className={subjectType==="business"?"active":""} onClick={()=>setSubjectType("business")}><span aria-hidden="true">◆</span> Business</button></div>
-      <form className="kycSearch" onSubmit={screen}>
-        {linkedClient&&<p className="nameOnlyWarning">Screening for client: <a href={`/workspace?client=${linkedClient.id}`}>{linkedClient.name} ↗</a></p>}
-        <label>{subjectType==="person"?"Full legal name":"Registered business name"}<div><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} aria-label={subjectType==="person"?"Full legal name":"Registered business name"} placeholder={subjectType==="person"?"e.g. Alina Juc":"e.g. Example Holdings Ltd"}/></div></label>
-        <details className="caseDetails" open={linkedClient?true:undefined}><summary className="disclosureControl">
-          <span className="caseDisclosureIcon" aria-hidden="true"/>
-          <span className="caseDisclosureClosed">Add case details</span>
-          <span className="caseDisclosureOpen">Hide case details</span>
-          <span className="caseDisclosureHint">Optional</span>
-        </summary><div className="screeningContext"><label>Customer / case reference <span>Optional</span><input value={customerReference} maxLength={120} onChange={event=>setCustomerReference(event.target.value)} placeholder="Your internal reference"/></label><label>Screening purpose <span>Optional</span><input value={screeningPurpose} maxLength={500} onChange={event=>setScreeningPurpose(event.target.value)} placeholder="Onboarding, periodic review…"/></label><label>{subjectType==="person"?"Date of birth":"Country of incorporation"} <span>Optional</span><input type={subjectType==="person"?"date":"text"} value={subjectType==="person"?dateOfBirth:country} onChange={event=>subjectType==="person"?setDateOfBirth(event.target.value):setCountry(event.target.value)}/></label>{subjectType==="person"&&<label>Nationality <span>Optional</span><input value={nationality} onChange={event=>setNationality(event.target.value)}/></label>}<label>{subjectType==="person"?"Identification number":"Registration number"} <span>Optional</span><input value={identificationNumber} onChange={event=>setIdentificationNumber(event.target.value)}/></label></div></details>
-        <p className="nameOnlyWarning">Automated matching is name-led. Identifiers are recorded to support the required human comparison.</p><button type="submit" disabled={loading||!authReady||!canReview||credits===0}>{loading?(openingSaved?"Opening saved screening…":"Checking official sources…"):authReady&&user&&!canReview?"Read-only access":credits===0?"No credits remaining":"Run screening · up to 1 credit"}<span>→</span></button>
-      </form>
-      <div className="screenCardMeta"><span><b>PRIVATE BETA</b> Complete checks use one credit. Incomplete checks are saved free.</span><span>{credits===null?"Usually 20–40 seconds":`${credits} credit${credits===1?"":"s"} remaining`}</span></div>
-      {loading&&<div className="screenProgress"><i/><span>{openingSaved?"Opening the saved result. Official sources are not re-run and no credit is used.":"Checking EU, UN and Malta sources. Your result will be saved automatically."}</span></div>}
-      {error&&<div className="searchError">{error}</div>}
-    </div>
+    <ScreeningForm {...{subjectType,setSubjectType,query,setQuery,customerReference,setCustomerReference,screeningPurpose,setScreeningPurpose,dateOfBirth,setDateOfBirth,nationality,setNationality,identificationNumber,setIdentificationNumber,country,setCountry,linkedClient,loading,openingSaved,authReady,user,canReview,credits,error,sourceHealth,screen}}/>
     </main>
   </WorkspaceShell>;
 
@@ -299,32 +279,11 @@ export default function ScreeningPage(){
       <section className={`decisionPanel ${resultState}`}><div className="decisionIcon">{incomplete?"!":results.length?"!":"✓"}</div><div><h2>{incomplete?"Do not treat this result as clear":results.length?"Potential match — manual review required":"Official lists checked — continue review"}</h2><p>{incomplete?`${missingSources || "Official source coverage is incomplete."} Retry the screening before making a compliance decision.`:results.length?"A similar name was found. Compare dates of birth, nationality, identification details and the linked legal evidence before deciding whether it is the same subject.":"No matching names were found on the available official lists. Complete the web-intelligence review before closing the case."}</p>{incomplete&&<button type="button" className="retryScreening" disabled={!canReview||reviewBusy||reportLoading} onClick={retryScreening}>Prepare retry</button>}</div><span className="decisionTag">{incomplete?"INCOMPLETE":results.length?`${results.length} TO REVIEW`:"WEB REVIEW"}</span></section>
 
 
-      {canReview&&<section className="resultSection resultReviewSection">
-        <button type="button" className="resultReviewToggle" aria-expanded={reviewOpen} aria-controls="screening-review-editor" onClick={()=>setReviewOpen(open=>!open)}><span><small className="panelKicker">REVIEW DECISION</small><strong>{currentRecord?.review_status&&currentRecord.review_status!=="unreviewed"?currentRecord.review_status.replaceAll("_"," "):"Record review decision"}</strong></span><b>{reviewOpen?"Close editor":"Open editor"} →</b></button>
-        <div className="resultReviewEditor" id="screening-review-editor" hidden={!reviewOpen}>
-          <fieldset className="reviewFields" disabled={reviewBusy||reportLoading}><legend className="srOnly">Review decision details</legend><label>Outcome<select value={reviewStatus} onChange={event=>setReviewStatus(event.target.value as typeof reviewStatus)}><option value="under_review">Under review</option><option value="more_information_required">More information required</option><option value="false_positive">False positive</option><option value="confirmed_match">Confirmed match</option><option value="escalated">Escalated</option></select></label><label>Review due date <span>Optional</span><input type="date" value={reviewDueAt} onChange={event=>setReviewDueAt(event.target.value)}/></label><label>Identifiers checked<textarea rows={3} maxLength={2000} required value={reviewIdentifiers} onChange={event=>{setReviewIdentifiers(event.target.value);setReviewNotice("")}} placeholder="DOB, nationality, ID or registration number—or why none were available…"/></label><label>Evidence and reasoning<textarea rows={5} minLength={20} maxLength={4000} required value={reviewNotes} onChange={event=>{setReviewNotes(event.target.value);setReviewNotice("")}} placeholder="Explain the evidence considered and why this disposition is appropriate…"/></label></fieldset>
-          <div className="reviewActions"><small className={reviewValidationMessage(reviewNotes,reviewIdentifiers)==="Ready to save to the audit trail."?"reviewReady":"reviewRequired"}>{reviewValidationMessage(reviewNotes,reviewIdentifiers)}</small><button type="button" disabled={reviewBusy||reportLoading||!reviewDirty} onClick={saveResultReview}>{reviewBusy?"Saving…":"Save review decision"}</button></div>
-          {reviewNotice&&<p className="resultReviewNotice" role="status">{reviewNotice}</p>}
-        </div>
-      </section>}
+      {canReview&&<ResultReview {...{currentRecord,reviewOpen,setReviewOpen,reviewStatus,setReviewStatus,reviewNotes,setReviewNotes,reviewIdentifiers,setReviewIdentifiers,reviewDueAt,setReviewDueAt,reviewBusy,reportLoading,reviewDirty,reviewNotice,setReviewNotice,saveResultReview}}/>}
 
-      <section className="resultSection sourceSection"><div className="resultSectionHead"><div><h2>What was checked</h2></div><p>Each source keeps its own status, full checked time and dataset reference.</p></div><div className="sourceReport">{sources.map(s=>{const hasPotentialMatch=s.status==="complete"&&s.count>0;return <article className={`${s.status}${hasPotentialMatch?" potential":""}`} key={s.key}><div className="sourceCardTop"><span className={`sourceBadge ${s.key.toLowerCase()}`}>{s.key}</span><span className="sourceStatus"><i/>{hasPotentialMatch?`Potential match${s.count===1?"":"es"}`:s.status==="complete"?"Checked":s.status==="review"?"Manual review":"Unavailable"}</span></div><h3>{s.name}</h3><p>{s.status==="complete"?`${s.count} potential match${s.count===1?"":"es"}`:s.message||"Could not be checked"}</p><dl><div><dt>Checked</dt><dd>{formatScreeningTimestamp(s.checkedAt)}</dd></div>{s.snapshotDownloads&&<><div><dt>Consolidated list downloaded</dt><dd>{formatScreeningTimestamp(s.snapshotDownloads.consolidated)}</dd></div><div><dt>Official Journal downloaded</dt><dd>{formatScreeningTimestamp(s.snapshotDownloads.journal)}</dd></div></>}{s.lastUpdated&&<div><dt>Source updated</dt><dd>{formatScreeningTimestamp(s.lastUpdated)}</dd></div>}{s.version&&<div><dt>Dataset reference</dt><dd><details className="datasetReference"><summary>View reference</summary><code>{s.version}</code></details></dd></div>}</dl></article>})}</div></section>
+      <SourceCoverage sources={sources}/>
 
-      <section className="resultSection findingsSection">
-        {results.length>0?<details className="findingsDisclosure" key={screeningId}>
-          <summary>
-            <span><small className="panelKicker">OFFICIAL-LIST FINDINGS</small>
-              <strong>{results.length} potential match{results.length===1?"":"es"}</strong>
-              <span className="findingsHint">Verify the subject’s identity using the source evidence.</span>
-            </span>
-            <span className="resultDisclosureAction"><span className="findingsShow">Show matches</span><span className="findingsHide">Hide matches</span></span>
-          </summary>
-          <div className="matches">{results.map((raw,i)=>{const r=displayScreeningMatch(raw);const evidenceName=r.name.includes(";")?screened:r.name;const evidenceHref=matchedEvidenceHref({...r,name:evidenceName});return <article className="match" key={`${r.source}-${i}`}><div className="matchTop"><span className={`sourceBadge ${r.sourceClass}`}>{r.source}</span><div><span className="matchNumber">POTENTIAL MATCH {String(i+1).padStart(2,"0")}</span><h3>{r.name}</h3><p>{r.type}{r.matchReason?` · ${r.matchReason} name match`:""}</p></div><div className="confidence"><strong>{r.confidence}%</strong><small>NAME SIMILARITY</small></div></div><p className="matchDetail">{r.detail}</p>{r.confidence===0&&<p className="matchDetail">This publisher result has a recorded name score of 0%. Check whether the searched name appears among the subjects in the original document.</p>}{Boolean(r.aliases?.length||r.dateOfBirth||r.nationalities?.length||r.identificationNumbers?.length)&&<div className="identifierGrid">{Boolean(r.aliases?.length)&&<div><small>ALIASES</small><strong>{r.aliases?.join(", ")}</strong></div>}{r.dateOfBirth&&<div><small>DATE OF BIRTH</small><strong>{r.dateOfBirth}</strong></div>}{Boolean(r.nationalities?.length)&&<div><small>NATIONALITY</small><strong>{r.nationalities?.join(", ")}</strong></div>}{Boolean(r.identificationNumbers?.length)&&<div><small>IDENTIFICATION</small><strong>{r.identificationNumbers?.join(", ")}</strong></div>}</div>}<div className="chips">{r.meta.map((m,j)=><span key={`${m}-${j}`}>{m}</span>)}</div><div className="matchFooter"><span>{r.legalBasis||"Official publisher evidence"}</span>{evidenceHref&&<a href={evidenceHref} target="_blank" rel="noreferrer" title={`Find ${evidenceName} in the official evidence`}>Open source document <span>↗</span></a>}<CopyMatchedName name={evidenceName}/></div></article>})}</div>
-        </details>:<>
-          <div className="resultSectionHead"><div><span className="panelKicker">OFFICIAL-LIST FINDINGS</span><h2>{noMatches}</h2></div><p>{incomplete?missingSources||"Coverage is incomplete.":"Alternative spellings may still require review."}</p></div>
-          <div className="emptyResult"><span className="emptyResultIcon">{incomplete?"!":"✓"}</span><div><h3>{incomplete?"Screening needs another check":"Continue with web review"}</h3><p>{incomplete?"Retry the screening to check the missing official sources.":"Continue with the web-intelligence review and consider alternative spellings where appropriate."}</p></div></div>
-        </>}
-      </section>
+      <OfficialFindings {...{results,screened,screeningId,incomplete,noMatches,missingSources}}/>
 
       {webSearches.length>0&&<AdverseMediaPanel adverseMedia={adverseMedia} webSearches={webSearches} expanded={webExpanded} onToggle={()=>setWebExpanded(open=>!open)}/>}
       <div className="resultNotice"><span>i</span><p><strong>Tracevia supports human review; it does not make a legal determination.</strong> Verify potential matches using official evidence and reliable identifiers before taking action.</p></div>

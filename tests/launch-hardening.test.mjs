@@ -10,6 +10,7 @@ import { adverseMediaEvent, adverseMediaLimits, quotaExceeded, reserveAdverseMed
 stubSupabaseFetch();
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
+const readArea = async dir => { const { readdir } = await import("node:fs/promises"); const base = new URL(`../app/${dir}/`, import.meta.url); const files = (await readdir(base)).filter(name => /\.tsx?$/.test(name)).sort(); return (await Promise.all(files.map(name => readFile(new URL(name, base), "utf8")))).join("\n"); };
 
 async function render(path = "/") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -105,7 +106,9 @@ test("the head script applies the theme and redirects only signed-in visitors on
   assert.deepEqual(runHeadScript({ path: "/privacy", storage: session(future) }).replaced, []);
   assert.deepEqual(runHeadScript({ storage: { "unrelated-key": "{}" } }).replaced, []);
   assert.deepEqual(runHeadScript({ search: "?screening=abc" }).replaced, ["/screening?screening=abc"]);
-  assert.equal(runHeadScript({ storage: { "clearcheck-theme": "dark" } }).theme, "dark");
+  assert.equal(runHeadScript({ storage: { "tracevia-theme": "dark" } }).theme, "dark");
+  assert.equal(runHeadScript({ storage: { "clearcheck-theme": "dark" } }).theme, "dark", "theme saved before the rename still applies");
+  assert.equal(runHeadScript({ storage: { "tracevia-theme": "light", "clearcheck-theme": "dark" } }).theme, "light", "the new key wins");
   assert.equal(runHeadScript().theme, "light");
 });
 
@@ -213,7 +216,7 @@ test("the public sample mirrors the saved-result layout and ends with a signup p
 });
 
 test("the overview leads with matches to review and uses distinct names for client reviews", async () => {
-  const [account, shell, workspace] = await Promise.all([read("../app/account/page.tsx"), read("../app/WorkspaceShell.tsx"), read("../app/workspace/page.tsx")]);
+  const [account, shell, workspace] = await Promise.all([readArea("account"), read("../app/WorkspaceShell.tsx"), read("../app/workspace/page.tsx")]);
   assert.match(account, /from\("screenings"\)\.select\("id",\{count:"exact",head:true\}\)\.eq\("organisation_id",orgId\)\.eq\("risk_state","review"\)\.eq\("review_status","unreviewed"\)/);
   assert.match(account, /<small>Matches to review<\/small>/);
   assert.match(account, /function showMatchesToReview\(\)\{resetScreeningFilters\(\);setScreeningStatus\("review"\);setReviewStatus\("unreviewed"\);selectTab\("screenings"\)\}/);

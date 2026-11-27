@@ -10,25 +10,16 @@ import { useSourceHealth } from "../lib/use-source-health";
 import { downloadScreeningReport } from "../lib/report";
 import { downloadPurchaseReceipt } from "../lib/invoice";
 import type { SavedScreening } from "../lib/screening";
-import RetentionPreview from "../RetentionPreview";
-import TeamSettings from "../TeamSettings";
 import WorkspaceLoading from "../WorkspaceLoading";
 import WorkspaceShell from "../WorkspaceShell";
 import { localCalendarDate } from "../lib/calendar-date";
 import SiteFooter from "../SiteFooter";
 import BillingTab from "./BillingTab";
-import type { LedgerEntry, Plan } from "./types";
+import { SCREENINGS_PER_PAGE, type AccountTab, type Compliance, type LedgerEntry, type Organisation, type Plan, type Profile, type ReviewOutcome, type ReviewStatus, type ScreeningSort, type ScreeningStatus, type ScreeningType } from "./types";
+import HistoryPanel from "./HistoryPanel";
+import SettingsTab from "./SettingsTab";
+import SourceStatusStrip from "./SourceStatusStrip";
 
-type Profile={first_name:string;last_name:string;display_name:string;company:string|null;phone:string|null};
-type Organisation={id:string;name:string;billing_email:string|null};
-type Compliance={retention_months:number};
-type AccountTab="overview"|"screenings"|"billing"|"settings";
-type ScreeningStatus="all"|SavedScreening["risk_state"];
-type ScreeningType="all"|SavedScreening["subject_type"];
-type ScreeningSort="newest"|"oldest"|"name"|"matches";
-type ReviewStatus="all"|NonNullable<SavedScreening["review_status"]>;
-type ReviewOutcome=Exclude<ReviewStatus,"all"|"unreviewed">;
-const SCREENINGS_PER_PAGE=20;
 
 export default function AccountPage(){
   const [user,setUser]=useState<User|null>(null);
@@ -86,7 +77,7 @@ export default function AccountPage(){
   useEffect(()=>{
     if(!organisation||activeTab!=="screenings")return;
     const filters={organisationId:organisation.id,screeningSearch,screeningStatus,screeningType,screeningSort,reviewStatus,screeningPage};
-    window.history.replaceState({...window.history.state,clearcheckHistory:filters},"");
+    window.history.replaceState({...window.history.state,traceviaHistory:filters},"");
   },[organisation,activeTab,screeningSearch,screeningStatus,screeningType,screeningSort,reviewStatus,screeningPage]);
 
   async function loadScreenings(organisationId:string){
@@ -128,7 +119,7 @@ export default function AccountPage(){
     if(membership){
       setRole(membership.role);
       const orgId=membership.organisation_id;
-      const previousFilters=window.history.state?.clearcheckHistory;
+      const previousFilters=window.history.state?.traceviaHistory??window.history.state?.clearcheckHistory;
       if(requested==="screenings"&&previousFilters?.organisationId===orgId){
         setScreeningSearch(previousFilters.screeningSearch||"");
         setScreeningStatus(previousFilters.screeningStatus||"all");
@@ -327,31 +318,12 @@ export default function AccountPage(){
   const canManageBilling=role==="owner"||role==="admin";
   const canReview=canManageBilling||role==="reviewer";
   const purchasePlan=(purchase:LedgerEntry)=>plans.find(plan=>plan.id===purchase.plan_id)||plans.find(plan=>plan.credits===purchase.amount&&((purchase.entry_type==="subscription"&&plan.billing_mode==="monthly")||(purchase.entry_type==="bundle"&&plan.billing_mode==="bundle")||(purchase.entry_type==="purchase"&&plan.billing_mode==="single")));
-  const filtersActive=Boolean(screeningSearch.trim())||screeningStatus!=="all"||screeningType!=="all"||screeningSort!=="newest"||reviewStatus!=="all";
-  const reviewLabels:Record<NonNullable<SavedScreening["review_status"]>,string>={unreviewed:"Not reviewed",under_review:"Under review",closed_no_match:"Legacy—no match",false_positive:"False positive",confirmed_match:"Confirmed match",more_information_required:"More information required",escalated:"Escalated"};
   function showMatchesToReview(){resetScreeningFilters();setScreeningStatus("review");setReviewStatus("unreviewed");selectTab("screenings")}
   function resetScreeningFilters(){setScreeningSearch("");setScreeningStatus("all");setScreeningType("all");setScreeningSort("newest");setReviewStatus("all");setScreeningPage(0)}
 
-  const history=<section className="dashboardPanel historyPanel"><div className="panelHeading"><div><h2>{activeTab==="overview"?"Recent checks":"Review and find previous checks"}</h2></div>{historyLoading&&<span className="tableLoading">Updating…</span>}</div>
-    {activeTab==="screenings"&&<div className="screeningTools"><div className="filterPresets" aria-label="Saved filter presets"><button type="button" onClick={()=>{resetScreeningFilters();setReviewStatus("unreviewed")}}>Unreviewed matches</button><button type="button" onClick={()=>{resetScreeningFilters();setScreeningStatus("incomplete")}}>Incomplete screenings</button><button type="button" onClick={()=>{resetScreeningFilters();setReviewStatus("escalated")}}>Escalated</button></div><label className="screeningSearch"><span>Search screenings</span><div><b aria-hidden="true">⌕</b><input type="search" value={screeningSearch} onChange={event=>{setScreeningSearch(event.target.value);setScreeningPage(0)}} placeholder="Search name or case reference…"/></div></label><label><span>Source result</span><select value={screeningStatus} onChange={event=>{setScreeningStatus(event.target.value as ScreeningStatus);setScreeningPage(0)}}><option value="all">All source results</option><option value="review">Review required</option><option value="incomplete">Incomplete</option><option value="clear">Clear</option></select></label><label><span>Review outcome</span><select value={reviewStatus} onChange={event=>{setReviewStatus(event.target.value as ReviewStatus);setScreeningPage(0)}}><option value="all">All review outcomes</option><option value="unreviewed">Not reviewed</option><option value="under_review">Under review</option><option value="more_information_required">More information required</option><option value="false_positive">False positive</option><option value="confirmed_match">Confirmed match</option><option value="escalated">Escalated</option></select></label><label><span>Subject type</span><select value={screeningType} onChange={event=>{setScreeningType(event.target.value as ScreeningType);setScreeningPage(0)}}><option value="all">People &amp; businesses</option><option value="person">People</option><option value="business">Businesses</option></select></label><label><span>Sort by</span><select value={screeningSort} onChange={event=>{setScreeningSort(event.target.value as ScreeningSort);setScreeningPage(0)}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option><option value="matches">Most matches</option></select></label><div className="screeningToolSummary"><span><strong>{screeningTotal}</strong> matching screenings</span>{filtersActive&&<button type="button" onClick={resetScreeningFilters}>Clear filters</button>}</div></div>}
-    {screenings.length?<div className="historyTable"><div className="historyRow historyLabels"><span>Subject</span><span>Source result</span><span>Review outcome</span><span>Date</span><span>Matches</span><span>Actions</span></div>{screenings.map(record=><div className="historyRecord" key={record.id}>
-      <div className="historyRow"><span><a className="caseNameLink" href={`/screening?screening=${record.id}`}>{record.subject_name}</a><small>{record.subject_type==="person"?"Person":"Business"} · {record.case_reference}</small></span><span><i className={`statusDot ${record.risk_state}`}/>{record.risk_state}</span><span><span className={`reviewChip ${record.review_status||"unreviewed"}`}>{reviewLabels[record.review_status||"unreviewed"]}</span></span><span>{new Date(record.checked_at).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}</span><span>{record.match_count===0&&record.risk_state==="incomplete"?<>0<small>Partial check</small></>:record.match_count}</span><span><details className="historyActionMenu" name="screening-actions"><summary className="disclosureControl" aria-label={`Actions for ${record.subject_name}`}><span className="historyActionIcon" aria-hidden="true">•••</span>Actions</summary><div>{canReview&&<button onClick={()=>reviewingId===record.id?cancelReview():beginReview(record)}>{reviewingId===record.id?"Cancel":"Review"}</button>}<button disabled={busy===record.id||(reviewingId===record.id&&(reviewDirty||busy===`review-${record.id}`))} onClick={()=>download(record)}>{busy===record.id?"Preparing…":"Download PDF"}</button></div></details></span></div>
-      {reviewingId===record.id&&<div className="reviewEditor"><div className="reviewEditorHeading"><div><span>HUMAN REVIEW DECISION</span><h3>{record.subject_name}</h3></div>{record.reviewed_at&&<small>Last reviewed by {record.reviewed_by_display_name||"a workspace reviewer"} on {new Date(record.reviewed_at).toLocaleString("en-GB")}</small>}</div><fieldset className="reviewFields" disabled={busy===record.id||busy===`review-${record.id}`}><legend className="srOnly">Review decision details</legend><label>Outcome<select value={reviewDraftStatus} onChange={event=>setReviewDraftStatus(event.target.value as ReviewOutcome)}><option value="under_review">Under review</option><option value="more_information_required">More information required</option><option value="false_positive">False positive</option><option value="confirmed_match">Confirmed match</option><option value="escalated">Escalated</option></select></label><label>Review due date <span>Optional</span><input type="date" value={reviewDraftDueAt} onChange={event=>setReviewDraftDueAt(event.target.value)}/></label><label>Identifiers checked<textarea maxLength={2000} rows={3} required value={reviewDraftIdentifiers} onChange={event=>{setReviewDraftIdentifiers(event.target.value);setError("")}} placeholder="DOB, nationality, ID number, registration number, address—or explain why none were available…"/></label><label>Reviewer notes<textarea maxLength={4000} minLength={20} required rows={4} value={reviewDraftNotes} onChange={event=>{setReviewDraftNotes(event.target.value);setError("")}} placeholder="Record the evidence considered and the reason for this decision…"/></label></fieldset>{reviewDirty&&<p className="resultReviewNotice" role="status">Unsaved review changes. Save this review before downloading the updated PDF.</p>}<aside><b>Human judgement required.</b> The automated result never changes. Record the identifiers and evidence that support your human disposition.</aside><div className="reviewActions"><small className={reviewDraftIdentifiers.trim().length>=3&&reviewDraftNotes.trim().length>=20?"reviewReady":"reviewRequired"}>{reviewDraftIdentifiers.trim().length<3?"Add identifiers checked, or explain why none were available.":reviewDraftNotes.trim().length<20?`${20-reviewDraftNotes.trim().length} more note character${20-reviewDraftNotes.trim().length===19?"":"s"} required.`:"Ready to save · Every decision is audit logged."}</small><button disabled={busy===`review-${record.id}`} onClick={()=>saveReview(record)}>{busy===`review-${record.id}`?"Saving…":"Save review decision"}</button></div></div>}
-    </div>)}</div>:historyLoading?<div className="emptyHistory"><p>Loading screening history…</p></div>:screeningTotal===0&&filtersActive?<div className="emptyHistory filteredEmpty"><span>⌕</span><h3>No screenings match</h3><p>Try a different name, case reference or filter.</p><button type="button" onClick={resetScreeningFilters}>Clear all filters</button></div>:<div className="emptyHistory"><span>⌕</span><h3>No saved screenings yet</h3><p>Saved checks, including incomplete attempts, appear here automatically.</p><Link href="/screening">Run your first screening</Link></div>}
-    {activeTab==="screenings"&&screeningTotal>SCREENINGS_PER_PAGE&&<div className="historyPagination"><button disabled={screeningPage===0||historyLoading} onClick={()=>setScreeningPage(page=>Math.max(0,page-1))}>← Previous</button><span>Page {screeningPage+1} of {Math.ceil(screeningTotal/SCREENINGS_PER_PAGE)}</span><button disabled={(screeningPage+1)*SCREENINGS_PER_PAGE>=screeningTotal||historyLoading} onClick={()=>setScreeningPage(page=>page+1)}>Next →</button></div>}
-    {activeTab==="overview"&&screeningTotal>5&&<button className="viewAllButton" onClick={()=>selectTab("screenings")}>View all {screeningTotal} screenings</button>}
-  </section>;
+  const history=<HistoryPanel {...{activeTab,screenings,screeningTotal,historyLoading,screeningPage,setScreeningPage,screeningSearch,setScreeningSearch,screeningStatus,setScreeningStatus,screeningType,setScreeningType,screeningSort,setScreeningSort,reviewStatus,setReviewStatus,resetScreeningFilters,reviewingId,reviewDraftStatus,setReviewDraftStatus,reviewDraftNotes,setReviewDraftNotes,reviewDraftIdentifiers,setReviewDraftIdentifiers,reviewDraftDueAt,setReviewDraftDueAt,reviewDirty,beginReview,cancelReview,saveReview,download,busy,canReview,selectTab,setError}}/>;
 
-  const healthTime=(value:string)=>new Date(value).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});
-  const healthNames:Record<string,string>={euConsolidated:"EU consolidated list",euOfficialJournal:"EU Official Journal",unConsolidated:"UN consolidated list",maltaArb:"Malta ARB court orders"};
-  const healthStates=Object.entries(healthNames).map(([key,label])=>{const source=sourceHealth?.sources?.[key];return {key,label,source,state:!sourceHealth?"checking":source?.healthy?(source.refreshAttention?"attention":"healthy"):"unavailable"}});
-  const unavailableSources=healthStates.filter(item=>item.state==="unavailable").map(item=>item.label),overdueSources=healthStates.filter(item=>item.state==="attention").map(item=>item.label);
-  const stripState=!sourceHealth?"checking":unavailableSources.length?"unavailable":overdueSources.length?"attention":"healthy";
-  const stripText=stripState==="checking"?"Checking official sources…":stripState==="healthy"?`All ${healthStates.length} official sources are up to date`:stripState==="unavailable"?`Unavailable: ${unavailableSources.join(", ")}. Screenings may be incomplete.`:`Refresh overdue: ${overdueSources.join(", ")}`;
-  const sourceHealthPanel=<details className={`sourceStrip ${stripState}`} id="source-health" open={stripState==="unavailable"||stripState==="attention"}>
-    <summary><i aria-hidden="true"/><span className="sourceStripText">{stripText}</span>{sourceHealth?.time&&<span className="sourceStripTime">Checked {healthTime(sourceHealth.time)}</span>}<span className="sourceStripToggle" aria-hidden="true"><span className="sourceStripShow">Details</span><span className="sourceStripHide">Hide details</span></span></summary>
-    <div className="sourceStripBody"><div className="sourceStripIntro"><p>A screening is never reported as complete when a required official source fails. Missed refresh checks are warnings, not false failures.</p><button className="healthRefresh" disabled={healthLoading} onClick={loadSourceHealth} title="Check current source status without downloading new data">{healthLoading?"Checking…":"Refresh status"}</button></div><div className="healthGrid">{healthStates.map(({key,label,source,state})=>{return <article key={key} className={state}><div><i/><span>{state==="checking"?"Checking":state==="healthy"?"Up to date":state==="attention"?"Refresh due":"Unavailable"}</span></div><h3>{label}</h3><p>{source?.message||(state==="checking"?"Checking source status…":state==="unavailable"?"The latest source check did not complete.":"Latest refresh confirmed.")}</p><dl><div><dt>Status checked</dt><dd>{source?.checkedAt||sourceHealth?.time?healthTime(source?.checkedAt||sourceHealth!.time):"—"}</dd></div><div><dt>Publisher updated</dt><dd>{source?.lastUpdated?healthTime(source.lastUpdated):"Not reported"}</dd></div>{source?.lastSuccessfulDownload&&<div><dt>Last downloaded</dt><dd>{healthTime(source.lastSuccessfulDownload)}</dd></div>}</dl></article>})}</div></div>
-  </details>;
+  const sourceHealthPanel=<SourceStatusStrip sourceHealth={sourceHealth} healthLoading={healthLoading} loadSourceHealth={loadSourceHealth}/>;
 
   const section=activeTab==="screenings"?"history":activeTab;
   const title={overview:`Good to see you, ${String(name).split(" ")[0]}.`,screenings:"Screening history",settings:"Settings",billing:"Billing"}[activeTab];
@@ -367,28 +339,7 @@ export default function AccountPage(){
         <article><small>Saved screenings</small><strong>{historyLoading&&!screenings.length?"—":screeningTotal}</strong><button type="button" onClick={()=>selectTab("screenings")}>View history</button></article>
       </div>{history}</>}
       {activeTab==="screenings"&&history}
-      {activeTab==="settings"&&<div className="dashboardTwoCol tabSection">
-        <section className="dashboardPanel" id="profile-settings">
-          <div className="panelHeading"><h2>Profile</h2><span className="memberBadge">{role}</span></div>
-          <form className="settingsForm" onSubmit={event=>saveAccount(event,"profile")}>
-            <div><label>First name<input name="first" defaultValue={profile?.first_name||""} required/></label><label>Last name<input name="last" defaultValue={profile?.last_name||""} required/></label></div>
-            <label>Phone number<input name="phone" defaultValue={profile?.phone||""} placeholder="Optional"/></label>
-            <button disabled={Boolean(busy)}>{busy==="profile"?"Saving…":"Save profile"}</button>
-            <Link href="/account/change-password">Change password</Link>
-          </form>
-        </section>
-        <section className="dashboardPanel" id="organisation-settings">
-          <div className="panelHeading"><h2>Organisation</h2></div>
-          <form className="settingsForm" onSubmit={event=>saveAccount(event,"organisation")}>
-            <label>Organisation name<input name="organisation" defaultValue={organisation.name} required readOnly={!canManageBilling}/></label>
-            {canManageBilling?<button disabled={Boolean(busy)}>{busy==="organisation"?"Saving…":"Save organisation"}</button>:<small>Only owners and admins can rename the organisation.</small>}
-          </form>
-          <div className="settingsResources"><Link href="/workspace?view=configuration">Onboarding templates</Link><Link href="/workspace?view=integrations">Sources and integration availability</Link></div>
-        </section>
-        <section className="dashboardPanel"><div className="panelHeading"><div><h2>Retention &amp; privacy rights</h2><p>This beta records retention preferences. Saving them does not schedule or run deletion. To ask for action on existing records, submit a deletion request.</p></div></div>{canManageBilling?<form className="settingsForm" onSubmit={saveRetention}><label>Retention period<select name="months" defaultValue={compliance?.retention_months||60}><option value="60">5 years</option><option value="72">6 years</option><option value="84">7 years</option><option value="120">10 years</option></select></label><button disabled={busy==="retention"}>{busy==="retention"?"Saving…":"Save retention"}</button></form>:<p className="settingsPermission">Retention controls are restricted to workspace owners and admins.</p>}<div className="privacyActions"><button disabled={Boolean(busy)} onClick={()=>requestPrivacyAction("access")}>Request data copy</button><button disabled={Boolean(busy)} onClick={()=>requestPrivacyAction("correction")}>Request correction</button><button className="dangerLink" disabled={Boolean(busy)} onClick={()=>requestPrivacyAction("deletion")}>Request deletion</button></div></section>
-        {canManageBilling&&<RetentionPreview/>}
-        <TeamSettings userId={user.id} role={role}/>
-      </div>}
+      {activeTab==="settings"&&<SettingsTab {...{user,profile,organisation,role,compliance,busy,canManageBilling,saveAccount,saveRetention,requestPrivacyAction}}/>}
       {activeTab==="billing"&&!canManageBilling&&<p className="dashboardNotice">Only workspace owners and admins can open billing.</p>}
       {activeTab==="billing"&&canManageBilling&&<BillingTab plans={plans} purchases={purchases} busy={busy} canManageBilling={canManageBilling} purchasePlan={purchasePlan} onCheckout={startCheckout} onOpenPortal={openBillingPortal} onDownloadReceipt={downloadReceipt}/>}
     </section>

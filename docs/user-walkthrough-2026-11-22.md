@@ -1,4 +1,4 @@
-# ClearCheck user walkthrough and improvement report
+# Tracevia user walkthrough and improvement report
 
 Date: 22 November 2026. Target: local development preview. This is a usability review, not a legal compliance certification.
 

@@ -36,7 +36,7 @@ Deno.serve(async (request: Request) => {
     if (!crawlerToken) throw new Error("EU_FSF_CRAWLER_TOKEN is not configured");
     const sourceUrl = `${SOURCE_BASE_URL}?token=${encodeURIComponent(crawlerToken)}`;
     const response = await fetch(sourceUrl, {
-      headers: { "User-Agent": "ClearCheck/1.0 daily-official-source-sync" },
+      headers: { "User-Agent": "Tracevia/1.0 daily-official-source-sync" },
       signal: AbortSignal.timeout(120_000),
     });
     if (!response.ok) throw new Error(`European Commission returned ${response.status}`);
