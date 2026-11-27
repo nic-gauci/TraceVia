@@ -1162,3 +1162,48 @@ html[data-theme="dark"] body :is(.historyRow:not(.historyLabels)>span:nth-child(
 html[data-theme="dark"] body .historyRow>span:nth-child(2):has(.statusDot.review){background:#3b2a1f;color:#f0b48f}
 html[data-theme="dark"] body .historyRow>span:nth-child(2):has(.statusDot.incomplete){background:var(--app-bad-bg);color:var(--app-bad-text)}
 html[data-theme="dark"] body .sourceReport article:not(.potential) .sourceStatus{background:var(--app-surface-soft);color:var(--app-text-muted)}
+
+/* --- Header: one height, 14px type at weight 500, quiet controls, no lift on hover (every page) */
+header.appHeader.topbar{height:64px;padding:0 max(32px,calc((100% - 1200px)/2))}
+html[data-theme] body .appHeader .brand{gap:8px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.appHeader .brandMark{width:28px;height:28px}
+html[data-theme] body .appHeader .desktopNav{gap:24px;margin-right:24px}
+html[data-theme] body .appHeader .desktopNav a{color:var(--theme-muted);font-size:14px;font-weight:500;transition:color .15s ease}
+html[data-theme] body .appHeader .desktopNav a:hover{color:var(--theme-text)}
+html[data-theme] body .appHeader .themeToggle{width:36px;height:36px;margin-right:8px;border:1px solid transparent!important;border-radius:8px;background:transparent!important;color:var(--theme-muted)!important}
+html[data-theme] body .appHeader .themeToggle:hover{background:var(--theme-soft)!important;color:var(--theme-text)!important}
+.appHeader .headerRight{gap:8px}
+html[data-theme] body .appHeader :is(.headerLogin,.headerCta,.headerLogout){display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 12px;border-radius:8px;font-size:14px;font-weight:500;box-shadow:none;transform:none}
+html[data-theme] body .appHeader :is(.headerCta,.headerLogout){padding:0 16px}
+html[data-theme] body .appHeader .headerLogin{color:var(--theme-text)}
+html[data-theme] body .appHeader .headerLogin:hover{background:var(--theme-soft)}
+html[data-theme] body .appHeader :is(.headerCta,.headerLogout):hover{box-shadow:none;transform:none}
+@media(max-width:980px){html[data-theme] body .appHeader .themeToggle{margin-left:auto}}
+@media(max-width:700px){
+  header.appHeader.topbar{height:56px;padding:0 20px}
+  html[data-theme] body .appHeader .brand{font-size:17px}
+  html[data-theme] body .appHeader .themeToggle{width:40px;height:40px}
+  .appHeader .menuButton{width:40px;height:40px}
+  .appHeader .mobileMenu{top:60px}
+  .appHeader.public .desktopActions .headerCta,.appHeader.legal .desktopActions .headerCta{height:40px;padding:0 12px;font-size:14px}
+}
+
+/* --- Signed-in header: the same quiet bar as the public header. The sidebar's sticky offset follows its 64px height. */
+html[data-theme] body .softwareShell .softwareHeader{height:64px;gap:16px;padding:0 24px;border-bottom:1px solid rgba(30,30,28,.1);background:#fff;background-image:none;box-shadow:none}
+html[data-theme="dark"] body .softwareShell .softwareHeader{border-bottom-color:rgba(244,238,227,.1);background:#1e1e1c}
+html[data-theme] body .softwareShell .softwareHeader .brand{gap:8px;color:var(--theme-text);font-size:18px;font-weight:600;letter-spacing:-.01em}
+html[data-theme] body .softwareShell .softwareHeader .brandMark{width:28px;height:28px;border-radius:50%;background:var(--brand-charcoal);color:#fff}
+html[data-theme="dark"] body .softwareShell .softwareHeader .brandMark{background:#e9e7e4;color:#24211c}
+html[data-theme] body .softwareShell .softwareLocation{gap:8px;padding-left:16px;border-left:1px solid rgba(30,30,28,.1);color:#6b6253;font-size:14px}
+html[data-theme="dark"] body .softwareShell .softwareLocation{border-left-color:rgba(244,238,227,.1);color:#a89e8c}
+html[data-theme] body .softwareShell .softwareLocation strong{color:var(--theme-text);font-weight:500}
+html[data-theme] body .softwareShell .softwareHeader .themeToggle{width:36px;height:36px;border:1px solid transparent!important;border-radius:8px;background:transparent!important;color:var(--theme-muted)!important}
+html[data-theme] body .softwareShell .softwareHeader .themeToggle:hover{background:var(--theme-soft)!important;color:var(--theme-text)!important}
+html[data-theme] body .softwareShell .softwareHeader .headerLogout{min-height:36px;height:36px;padding:0 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--theme-text);font-size:14px;font-weight:500;transition:background-color .15s ease}
+html[data-theme] body .softwareShell .softwareHeader .headerLogout:hover{background:var(--theme-soft)}
+html[data-theme] body .softwareShell .softwareLayout{min-height:calc(100dvh - 64px)}
+html[data-theme] body .softwareShell .softwareNav{top:64px;height:calc(100dvh - 64px)}
+@media(max-width:760px){
+  html[data-theme] body .softwareShell .softwareHeader{padding:0 16px}
+  html[data-theme] body .softwareShell .softwareNav{height:auto}
+}
