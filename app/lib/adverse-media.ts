@@ -3,12 +3,28 @@ export type AdverseMediaResult =
   | { status: "disabled" | "unavailable" | "limited" }
   | { status: "complete"; articles: WebArticle[] };
 
+// Articles usually name a company without its legal form ("Pilatus Bank", not "Pilatus Bank
+// plc"). Requiring the suffix dropped most real mentions, so a business is also searched and
+// matched without one. Up to two trailing forms are removed ("Example Holdings Co. Ltd").
+const legalSuffix = /[\s,]+(?:ltd|limited|plc|p\.\s?l\.\s?c|llc|l\.l\.c|llp|lp|inc|incorporated|corp|corporation|co|company|ag|gmbh|sa|s\.a|spa|s\.p\.a|srl|s\.r\.l|sarl|sas|bv|b\.v|nv|n\.v|oy|ab|as|a\/s|pte|pty)\.?$/i;
+export function withoutLegalSuffix(name: string): string | null {
+  let base = name.trim();
+  for (let i = 0; i < 2; i++) {
+    const next = base.replace(legalSuffix, "").replace(/[\s,&]+$/, "").trim();
+    if (next === base) break;
+    base = next;
+  }
+  if (base === name.trim()) return null;
+  // A one-word remainder ("Global" from "Global Ltd") would match unrelated articles, so at least two words must remain.
+  return base.split(/\s+/).filter(Boolean).length >= 2 ? base : null;
+}
+
 export async function searchAdverseMedia(name: string, apiKey: string, subjectType: "person" | "business" = "person"): Promise<WebArticle[]> {
   const url = new URL("https://api.search.brave.com/res/v1/web/search");
   const phrase = name.replace(/["\u0000-\u001f]/g, " ").trim();
   if (!phrase) return [];
   const words=phrase.split(/\s+/);
-  const shortName=subjectType==="person"&&words.length>2?`${words[0]} ${words[words.length-1]}`:null;
+  const shortName=subjectType==="person"?(words.length>2?`${words[0]} ${words[words.length-1]}`:null):withoutLegalSuffix(phrase);
   const names=shortName?[phrase,shortName]:[phrase];
   const nameQuery=names.length>1?`(${names.map(value=>`"${value}"`).join(" OR ")})`:`"${phrase}"`;
   url.search = new URLSearchParams({
@@ -24,7 +40,7 @@ export async function searchAdverseMedia(name: string, apiKey: string, subjectTy
     signal: AbortSignal.timeout(5000),
     cache: "no-store",
   });
-  if (!response.ok) throw new Error("Web search provider unavailable.");
+  if (!response.ok) throw new Error(`Web search provider unavailable (HTTP ${response.status}).`);
 
   const payload = await response.json() as {
     web?: { results?: Array<{ title?: string; description?: string; url?: string; page_age?: string }> };

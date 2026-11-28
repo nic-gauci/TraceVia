@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { searchAdverseMedia } from "../app/lib/adverse-media.ts";
+import { searchAdverseMedia, withoutLegalSuffix } from "../app/lib/adverse-media.ts";
 
 test("searches by name and returns unique, safe article links", async context => {
   context.mock.method(globalThis, "fetch", async (url, options) => {
@@ -24,7 +24,7 @@ test("distinguishes an empty search from a provider outage", async context => {
   const fetchMock = context.mock.method(globalThis, "fetch", async () => Response.json({ type: "search" }));
   assert.deepEqual(await searchAdverseMedia("Example Person", "test-token"), []);
   fetchMock.mock.mockImplementation(async () => new Response(null, { status: 429 }));
-  await assert.rejects(searchAdverseMedia("Example Person", "test-token"), /provider unavailable/i);
+  await assert.rejects(searchAdverseMedia("Example Person", "test-token"), /provider unavailable \(HTTP 429\)/i);
 });
 
 
@@ -63,8 +63,32 @@ test("middle names search both full and shorter person names without accepting u
 
 test("business names are not shortened to first and last words",async context=>{
  context.mock.method(globalThis,"fetch",async url=>{
-  assert.match(url.searchParams.get("q"),/^"Example Trading Limited" /);
+  assert.match(url.searchParams.get("q"),/^\("Example Trading Limited" OR "Example Trading"\) /);
   return Response.json({type:"search",web:{results:[{title:"Example Limited fraud",url:"https://example.com/wrong"}]}});
  });
  assert.deepEqual(await searchAdverseMedia("Example Trading Limited","token","business"),[]);
+});
+
+test("company names are also searched and matched without their legal form",async context=>{
+ context.mock.method(globalThis,"fetch",async url=>{
+  assert.match(url.searchParams.get("q"),/^\("Pilatus Bank plc" OR "Pilatus Bank"\) /);
+  return Response.json({type:"search",web:{results:[
+   {title:"Pilatus Bank licence withdrawn",url:"https://example.com/short"},
+   {title:"Pilatus Bank plc annual report",url:"https://example.com/full"},
+   {title:"Pilatus Banking app review",url:"https://example.com/wrong"},
+  ]}});
+ });
+ const result=await searchAdverseMedia("Pilatus Bank plc","token","business");
+ assert.deepEqual(result.map(article=>[article.url,article.matchedName]),[["https://example.com/short","Pilatus Bank"],["https://example.com/full",undefined]]);
+});
+
+test("legal forms are removed only when a distinctive name remains",()=>{
+ assert.equal(withoutLegalSuffix("Valletta Marine Supplies Ltd"),"Valletta Marine Supplies");
+ assert.equal(withoutLegalSuffix("Example Holdings Co. Ltd"),"Example Holdings");
+ assert.equal(withoutLegalSuffix("Wirecard AG"),null,"a single remaining word is too broad to search alone");
+ assert.equal(withoutLegalSuffix("Bank of Valletta p.l.c."),"Bank of Valletta");
+ assert.equal(withoutLegalSuffix("Global Ltd"),null,"one generic word is not searched alone");
+ assert.equal(withoutLegalSuffix("Smith & Co"),null);
+ assert.equal(withoutLegalSuffix("Bank of USA"),null,"a word ending in a suffix's letters is kept");
+ assert.equal(withoutLegalSuffix("Valletta Marine Supplies"),null);
 });
