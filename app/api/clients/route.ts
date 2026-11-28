@@ -1,5 +1,5 @@
 import { clientContext,clientFailure,ClientError,mutateClient,limitedBody } from "../../lib/client-server";
-import { validateClient,validateItem,uuid,textValue,clientStages } from "../../lib/clients";
+import { validateClient,validateItem,uuid,textValue,clientStages,latestScreening,screeningEvidence,type LinkedScreening } from "../../lib/clients";
 export const dynamic="force-dynamic";
 const respond=(body:unknown)=>Response.json(body,{headers:{"Cache-Control":"no-store"}});
 async function list(context:Awaited<ReturnType<typeof clientContext>>,search="",page=0,scope="active"){
@@ -25,7 +25,7 @@ export async function GET(request:Request){try{
     db.from("clients").select("*").eq("organisation_id",org).eq("id",clientId).maybeSingle(),
     db.from("client_items").select("*").eq("organisation_id",org).eq("client_id",clientId).order("created_at",{ascending:false}).limit(500),
     db.from("client_documents").select("id,client_id,name,category,expires_at,size,created_at").eq("organisation_id",org).eq("client_id",clientId).order("created_at",{ascending:false}).limit(500),
-    db.from("client_screenings").select("screening_id,screenings(id,subject_name,subject_type,case_reference,risk_state,match_count,review_status,checked_at)").eq("organisation_id",org).eq("client_id",clientId).limit(500),
+    db.from("client_screenings").select("screening_id,screenings(id,subject_name,subject_type,case_reference,risk_state,match_count,review_status,checked_at,reviewed_at)").eq("organisation_id",org).eq("client_id",clientId).limit(500),
     db.from("audit_events").select("id,event_type,actor_user_id,created_at,metadata").eq("organisation_id",org).eq("entity_type","client").eq("entity_id",clientId).order("created_at",{ascending:false}).limit(100),
     db.from("screenings").select("id,subject_name,subject_type,case_reference,checked_at").eq("organisation_id",org).order("checked_at",{ascending:false}).limit(100),
   ]);
@@ -59,6 +59,13 @@ export async function POST(request:Request){try{
     try{uuid(templateId)}catch{throw new ClientError("Select a valid onboarding template.")}
     const {data:client,error}=await context.admin.rpc("client_create_from_template",{p_actor:context.user.id,p_org:context.org,p_template:templateId,p_data:data});
     if(error){if(error.code==="P0001")throw new ClientError(error.message);throw error}return respond({client});
+  }
+  if(action==="item"&&(data as {kind?:unknown}).kind==="assessment"){
+    // Record which screening was on file. It is looked up here, not taken from the browser.
+    const {data:linked,error:linkError}=await context.db.from("client_screenings").select("screenings(id,case_reference,risk_state,review_status,checked_at,match_count,reviewed_at)").eq("organisation_id",context.org).eq("client_id",String(body.clientId)).limit(500);
+    if(linkError)throw linkError;
+    const screenings=(linked||[]).map(row=>(row as unknown as {screenings:LinkedScreening|null}).screenings).filter((screening):screening is LinkedScreening=>Boolean(screening));
+    (data as {payload:Record<string,unknown>}).payload.screeningEvidence=screeningEvidence(latestScreening(screenings));
   }
   const client=await mutateClient(context,action==="create"?null:String(body.clientId),action,data,action==="create"?null:Number(body.version));
   return respond({client});
