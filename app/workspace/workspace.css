@@ -130,3 +130,20 @@ html[data-theme="dark"] .workspacePage{--ws-muted:#c9c6c0}
 @media(max-width:600px) { .clientScope { width:100%; } .clientSearch > input { flex-basis:auto; width:100%; } }
 
 .clientHeaderActions { display:flex; flex-wrap:wrap; gap:10px; }
+
+/* Risk assessment: mandatory overrides and the Very high band */
+.workspaceBadge.very_high{background:#8d3520;color:#fff}
+html[data-theme="dark"] .workspaceBadge.very_high{background:#f0a283;color:#2a1610}
+.workspaceForm fieldset.riskOverrides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;padding:16px;border:1px solid var(--ws-border);border-radius:10px;background:var(--ws-bg)}
+.riskOverrides legend{padding:0 6px;font-size:14px;font-weight:750}
+.riskOverrides>p{grid-column:1/-1;margin:0;color:var(--ws-muted);font-size:14px}
+@media(max-width:760px){.workspaceForm fieldset.riskOverrides{grid-template-columns:minmax(0,1fr)}}
+.workspaceForm .riskOverrides label{flex-direction:row;align-items:flex-start;gap:10px;font-weight:500}
+.riskOverrides input[type="checkbox"]{flex:none;width:18px;height:18px;min-height:0;margin:2px 0 0;padding:0;accent-color:var(--ws-accent)}
+.riskOverrides small{display:block;margin-top:2px;color:var(--ws-muted);font-size:13px;font-weight:400}
+.assessmentHistory .assessmentOverrides{margin:8px 0 0;font-size:14px}
+.riskEvidence{margin:0 0 20px;padding:16px;border:1px solid var(--ws-border);border-radius:10px;background:var(--ws-bg)}
+.riskEvidence h3{margin:0 0 6px;font-size:15px}
+.riskEvidence p{margin:4px 0 0;font-size:14px}
+.riskEvidence a{color:var(--ws-accent);font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.workspaceMessage p{margin:0}.workspaceMessage p+p{margin-top:6px}

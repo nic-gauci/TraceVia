@@ -15,10 +15,90 @@ export type ClientItem = {
 };
 export type ClientDocument = {id:string; client_id:string; name:string; category:string; expires_at:string|null; size:number; created_at:string};
 export const riskFactors = ["Geography", "Product / service", "Delivery channel", "Ownership / activity"] as const;
-export function calculateRisk(scores:number[], weights:number[]){
-  if(scores.length!==4||weights.length!==4||scores.some(n=>!Number.isInteger(n)||n<0||n>5)||weights.some(n=>!Number.isInteger(n)||n<1||n>100)||weights.reduce((a,b)=>a+b,0)!==100)throw new Error("Provide four scores from 0–5 and positive weights totalling 100%.");
+
+export type RiskLevel = "low"|"medium"|"high"|"very_high";
+const riskLevelOrder:RiskLevel[] = ["low","medium","high","very_high"];
+export const riskLevelLabels:Record<RiskLevel,string> = {low:"Low",medium:"Medium",high:"High",very_high:"Very high"};
+export const dueDiligenceLabels:Record<RiskLevel,string> = {
+  low:"Standard due diligence",
+  medium:"Standard due diligence",
+  high:"Enhanced due diligence",
+  very_high:"Enhanced due diligence and approval by an owner or admin",
+};
+/** Months until the next periodic review for each rating. */
+export const reviewIntervalMonths:Record<RiskLevel,number> = {low:60,medium:36,high:12,very_high:6};
+export const riskModelVersion = "tracevia-risk-model-v2";
+
+/**
+ * Mandatory overrides. Each sets the lowest rating the client can receive, so an override can
+ * raise a rating but never lower it.
+ */
+export const riskOverrides = [
+  {key:"pep",minimum:"very_high",label:"Politically exposed person: the client, a beneficial owner, a family member or a close associate"},
+  {key:"fatf_call_for_action",minimum:"very_high",label:"Linked to a FATF call-for-action (blacklisted) jurisdiction"},
+  {key:"law_enforcement",minimum:"very_high",label:"Subject of a law-enforcement request or a known investigation"},
+  {key:"high_risk_country",minimum:"high",label:"Linked to a FATF increased-monitoring (grey list) country or an EU high-risk third country"},
+  {key:"cash_intensive",minimum:"high",label:"Cash-intensive business above the policy threshold"},
+  {key:"no_ownership_register",minimum:"high",label:"Ownership runs through a jurisdiction with no beneficial-ownership register"},
+  {key:"verified_adverse_media",minimum:"high",label:"Adverse media verified by a reviewer, such as a criminal conviction or regulatory finding"},
+] as const satisfies readonly {key:string;minimum:RiskLevel;label:string}[];
+export type RiskOverrideKey = typeof riskOverrides[number]["key"];
+
+/** Bands on the 0–100 score: the framework's 1–5 composite bands (≤2.0, ≤3.0, ≤4.0, above) times 20. */
+export function scoreLevel(score:number):RiskLevel{return score<=40?"low":score<=60?"medium":score<=80?"high":"very_high"}
+
+/** Today's date in Malta as YYYY-MM-DD, so server and browser agree on the assessment date. */
+export function maltaCalendarDate(date=new Date()){
+  return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Malta",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+}
+
+/** Adds whole months to a YYYY-MM-DD date, ending on the month's last day when it is shorter (31 Aug + 6 months = 28 Feb). */
+export function addMonths(date:string,months:number){
+  const [year,month,day]=date.split("-").map(Number);
+  const target=new Date(Date.UTC(year,month-1+months,1));
+  const lastDay=new Date(Date.UTC(target.getUTCFullYear(),target.getUTCMonth()+1,0)).getUTCDate();
+  target.setUTCDate(Math.min(day,lastDay));
+  return target.toISOString().slice(0,10);
+}
+
+/** A screening linked to a client file, as the client workspace loads it. */
+export type LinkedScreening = {id:string;case_reference:string;risk_state:string;review_status:string;checked_at:string;match_count:number;reviewed_at?:string|null};
+
+/** The newest linked screening by check time, or null when none is linked. */
+export function latestScreening<T extends {checked_at:string}>(screenings:T[]):T|null{
+  return [...screenings].sort((a,b)=>Date.parse(b.checked_at)-Date.parse(a.checked_at))[0]??null;
+}
+
+/** What an assessment records about the screening on file when it was made. */
+export function screeningEvidence(screening:LinkedScreening|null){
+  return screening?{id:screening.id,caseReference:screening.case_reference,riskState:screening.risk_state,reviewStatus:screening.review_status,checkedAt:screening.checked_at,matchCount:screening.match_count}:null;
+}
+
+/** Review outcomes that call for a new risk assessment when they are recorded after the latest one. */
+export const reassessmentOutcomes = ["confirmed_match","escalated"] as const;
+export function screeningsNeedingReassessment<T extends LinkedScreening>(screenings:T[],latestAssessmentAt:string|null):T[]{
+  const assessedAt=latestAssessmentAt?Date.parse(latestAssessmentAt):NaN;
+  return screenings.filter(screening=>(reassessmentOutcomes as readonly string[]).includes(screening.review_status)&&(Number.isNaN(assessedAt)||Date.parse(screening.reviewed_at||screening.checked_at)>assessedAt));
+}
+
+export function reviewIntervalLabel(months:number){return months%12===0?`${months/12} year${months===12?"":"s"}`:`${months} months`}
+
+export function calculateRisk(scores:number[], weights:number[], overrides:unknown=[], assessedOn=maltaCalendarDate()){
+  if(!Array.isArray(scores)||!Array.isArray(weights)||scores.length!==4||weights.length!==4||scores.some(n=>!Number.isInteger(n)||n<0||n>5)||weights.some(n=>!Number.isInteger(n)||n<1||n>100)||weights.reduce((a,b)=>a+b,0)!==100)throw new Error("Provide four scores from 0–5 and positive weights totalling 100%.");
+  if(!Array.isArray(overrides)||overrides.some(key=>!riskOverrides.some(override=>override.key===key))||new Set(overrides).size!==overrides.length)throw new Error("Choose overrides from the list.");
   const score=Math.round(scores.reduce((sum,n,i)=>sum+n*weights[i]/5,0));
-  return {score,level:score>=70?"high":score>=35?"medium":"low",scores,weights,modelVersion:"clearcheck-working-model-v1"};
+  const fromScore=scoreLevel(score);
+  const applied=riskOverrides.filter(override=>(overrides as string[]).includes(override.key));
+  // A 5 on any single factor keeps the client at least High, whatever the weighted score.
+  const factorsAtMaximum=riskFactors.filter((_,i)=>scores[i]===5);
+  const floors:RiskLevel[]=[fromScore,...applied.map(override=>override.minimum),...(factorsAtMaximum.length?["high" as const]:[])];
+  const level=floors.reduce((highest,next)=>riskLevelOrder.indexOf(next)>riskLevelOrder.indexOf(highest)?next:highest);
+  const months=reviewIntervalMonths[level];
+  return {
+    score,scoreLevel:fromScore,level,overrides:applied.map(override=>override.key),factorsAtMaximum:[...factorsAtMaximum],
+    dueDiligence:dueDiligenceLabels[level],reviewIntervalMonths:months,assessedOn,nextReviewDue:addMonths(assessedOn,months),
+    scores,weights,modelVersion:riskModelVersion,
+  };
 }
 export function textValue(value:unknown,label:string,max:number,required=false){
   if(value!==undefined&&value!==null&&typeof value!=="string")throw new Error(`${label} must be text.`);
@@ -56,7 +136,7 @@ export function validateItem(value:Record<string,unknown>){
   const payload:Record<string,unknown>={notes:textValue(value.notes,"Notes",4000,kind==="assessment")};
   if(kind==="assessment"){
     if(String(payload.notes).length<20)throw new Error("Explain the assessment in at least 20 characters.");
-    Object.assign(payload,calculateRisk(value.scores as number[],value.weights as number[]));
+    Object.assign(payload,calculateRisk(value.scores as number[],value.weights as number[],value.overrides??[]));
     payload.policyReference=textValue(value.policyReference,"Policy reference",200,true);
     payload.screeningResultSeparate=true;
   }
