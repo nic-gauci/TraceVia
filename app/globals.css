@@ -1207,3 +1207,28 @@ html[data-theme] body .softwareShell .softwareNav{top:64px;height:calc(100dvh - 
   html[data-theme] body .softwareShell .softwareHeader{padding:0 16px}
   html[data-theme] body .softwareShell .softwareNav{height:auto}
 }
+
+/* --- Collapsible workspace sidebar: icons only when collapsed (wider screens). The head script applies a saved choice before first paint. */
+/* The sidebar's wrapper is the sticky column, so the toggle can sit on the line between sidebar and page without the nav's scroll area clipping it. */
+html[data-theme] body .softwareShell .softwareSidebar{position:sticky;top:64px;align-self:start;z-index:15;height:calc(100dvh - 64px)}
+html[data-theme] body .softwareShell .softwareSidebar .softwareNav{position:static;top:auto;height:100%}
+html[data-theme] body .softwareShell .sidebarToggle{position:absolute;top:30px;right:-12px;z-index:20;display:grid;place-items:center;width:24px;height:24px;padding:0;border:1px solid var(--theme-line);border-radius:50%;background:var(--theme-surface);color:var(--theme-muted);box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+html[data-theme] body .softwareShell .sidebarToggle:hover:not(:disabled){border-color:var(--theme-muted);background:var(--theme-soft);color:var(--theme-text)}
+html[data-theme] body .softwareShell .sidebarToggle:disabled{cursor:default;opacity:.6}
+html[data-theme] body .softwareShell .softwareLayout{transition:grid-template-columns .2s ease}
+@media(min-width:761px){
+  html[data-sidebar="collapsed"] body .softwareShell .softwareLayout{grid-template-columns:68px minmax(0,1fr)}
+  /* Overflow stays visible so the hover preview can extend past the sidebar edge; seven rows fit any normal window height. */
+  html[data-sidebar="collapsed"] body .softwareShell .softwareNav{z-index:15;overflow:visible;padding-inline:10px}
+  html[data-sidebar="collapsed"] body .softwareShell .softwareNav a{justify-content:center;gap:0;padding-inline:0}
+  /* Hover preview: the label becomes a flyout beside the icon. It is transparent, never hidden, so links keep their names for screen readers. */
+  html[data-sidebar="collapsed"] body .softwareShell .softwareNavLabel{position:absolute;left:calc(100% + 12px);top:50%;z-index:30;padding:7px 11px;border:1px solid rgba(255,255,255,.08);border-radius:7px;background:#3a352d;color:#fffdf8;box-shadow:0 8px 22px rgba(0,0,0,.28);font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-4px,-50%);transition:opacity .12s ease,transform .12s ease}
+  html[data-sidebar="collapsed"] body .softwareShell .softwareNavLabel::before{content:"";position:absolute;left:-5px;top:50%;width:8px;height:8px;border-left:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);background:inherit;transform:translateY(-50%) rotate(45deg)}
+  html[data-sidebar="collapsed"] body .softwareShell .softwareNav a:is(:hover,:focus-visible) .softwareNavLabel{opacity:1;transform:translate(0,-50%)}
+}
+@media(max-width:760px){html[data-theme] body .softwareShell .sidebarToggle{display:none}html[data-theme] body .softwareShell .softwareSidebar{position:static;height:auto}}
+@media(prefers-reduced-motion:reduce){html[data-theme] body .softwareShell :is(.softwareLayout,.softwareNavLabel){transition:none}}
+
+/* The review confirmation sits below the editor so it stays visible after the editor closes on save. */
+.resultReviewSection>.resultReviewNotice{margin:0 27px 22px}
+@media(max-width:700px){.resultReviewSection>.resultReviewNotice{margin:0 18px 18px}}

@@ -59,13 +59,16 @@ Exit code 0 means loaded, steps done and expected text visible. 1 means a step f
 | `--expect "text"` | Fail unless the text is visible at the end |
 | `--step fill:<label>=<value>` | Fill the input with that accessible label (substring) |
 | `--step check:<label>` | Tick a checkbox by label |
-| `--step click:<text>` | Click the button or link with that name |
+| `--step click:<text>` | Click the button, link or labelled control (e.g. a `<summary aria-label>`) with that name. Names match as a substring; `click:=Review` matches exactly |
+| `--step hover:<text>` | Hover the button or link with that name |
 | `--step wait-for:<text>` / `wait:<ms>` | Wait for text (30 s) / fixed time |
+| `--step reload` | Reload the page, keeping localStorage (checks saved preferences) |
+| `--step scroll:<y>` | Scroll the window to that pixel offset (checks sticky parts) |
 | `--step shot:<file>` | Extra screenshot at that point |
 
 With `--signed-in`, the browser answers every request to the Supabase URL from `.env.local`
 (auth, profiles, membership, screenings, ledger and so on) plus `/api/health`, `/api/clients`,
-`/api/team`, `/api/client-templates`, `/api/retention`, `/api/screen` and
+`/api/team`, `/api/client-templates`, `/api/retention`, `/api/reviews`, `/api/screen` and
 `/api/screen/adverse-media` with fictional data: workspace "Demo Compliance Ltd", 5 screenings
 (`scr-0`…`scr-4`), clients `cl-1`…`cl-3`. `cl-1` has a PEP assessment and a confirmed-match
 screening. Running a screening returns `scr-new` and no credit is used. The server never sees
