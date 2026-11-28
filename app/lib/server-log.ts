@@ -13,3 +13,12 @@ export function logServerError(context:string,error:unknown){
 export function logSourceCheckFailure(source:string,attempt:number,reason:string){
   console.warn(JSON.stringify({level:"warn",event:"tracevia.source_check_failed",source,attempt,reason:reason.slice(0,200),occurredAt:new Date().toISOString()}));
 }
+
+/**
+ * Automatic adverse-media search fails quietly to the reviewer ("Web search unavailable"), so
+ * the failing step is logged for the operator. Only the step and a reason built from status
+ * codes and error names are logged: never the subject's name, the query or the results.
+ */
+export function logAdverseMediaFailure(step:string,reason:string){
+  console.warn(JSON.stringify({level:"warn",event:"tracevia.adverse_media_failed",step,reason:reason.slice(0,200),occurredAt:new Date().toISOString()}));
+}
