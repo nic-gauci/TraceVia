@@ -252,7 +252,7 @@ export default function AccountPage(){
       const payload=await response.json().catch(()=>({error:"The review service returned an invalid response."}));
       if(!response.ok)throw new Error(payload.error||"The review decision could not be saved.");
       if(!payload.review)throw new Error("The saved review could not be confirmed. Reload this screening before trying again.");
-      setNotice("Review decision saved and added to the audit trail.");if(organisation)await loadScreenings(organisation.id);await beginReview({...record,...payload.review},true);
+      setNotice("Review decision saved and added to the audit trail.");setReviewingId("");if(organisation)await loadScreenings(organisation.id);
     }catch(caught){setError(caught instanceof Error?caught.message:"The review decision could not be saved.")}
     finally{setBusy("")}
   }

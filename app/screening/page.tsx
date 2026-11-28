@@ -247,7 +247,7 @@ export default function ScreeningPage(){
       const payload=await response.json().catch(()=>({error:"The review service returned an invalid response."}));
       if(!response.ok)throw new Error(payload.error||"The review decision could not be saved.");
       if(!payload.review)throw new Error("The saved review could not be confirmed. Please reload this screening before trying again.");
-      setCurrentRecord(record=>record?{...record,...payload.review}:record);setReviewNotice("Review decision saved to the audit trail.");
+      setCurrentRecord(record=>record?{...record,...payload.review}:record);setReviewNotice("Review decision saved to the audit trail.");setReviewOpen(false);
     }catch(caught){setReviewNotice(caught instanceof Error?caught.message:"The review decision could not be saved.")}
     finally{setReviewBusy(false)}
   }

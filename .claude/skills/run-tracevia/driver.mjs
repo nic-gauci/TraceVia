@@ -14,7 +14,7 @@ import { join, dirname } from "node:path";
 
 const usage = `usage: driver.mjs <path> [--signed-in] [--role owner|admin|reviewer|member] [--theme light|dark]
                  [--size 1440x900] [--full] [--out file.png] [--base http://localhost:3210]
-                 [--step fill:<label>=<value> | check:<label> | click:<text> | wait-for:<text> | wait:<ms> | shot:<file>]...
+                 [--step fill:<label>=<value> | check:<label> | click:<text> | hover:<text> | wait-for:<text> | wait:<ms> | reload | scroll:<y> | shot:<file>]...
                  [--expect <text>]`;
 
 // ---------- arguments ----------
@@ -156,6 +156,10 @@ if (opts.signedIn) {
   await page.route("**/api/team**", r => json(r, { members: [{ user_id: user.id, display_name: "Maria Borg", role }, { user_id: "user-2", display_name: "Daniel Grech", role: "reviewer" }], invitations: [], canManage: ["owner", "admin"].includes(role), invitationsReady: true, organisationId: "org-1", workspaces: [{ organisation_id: "org-1", role, organisations: { name: "Demo Compliance Ltd" } }] }));
   await page.route("**/api/client-templates**", r => json(r, { templates: [] }));
   await page.route("**/api/retention**", r => json(r, { preview: [] }));
+  await page.route("**/api/reviews", r => {
+    const body = JSON.parse(r.request().postData() || "{}");
+    return json(r, { review: { review_status: body.reviewStatus, review_notes: body.reviewNotes, review_identifiers: body.reviewIdentifiers, review_due_at: body.reviewDueAt ?? null, reviewed_at: new Date().toISOString(), reviewed_by_display_name: "Maria Borg" } });
+  });
   await page.route("**/api/screen/adverse-media", r => json(r, { status: "complete", articles: [{ title: "Example court report (demo result)", url: "https://example.com/demo-court-report", publisher: "example.com", date: day(5).slice(0, 10) }] }));
   await page.route("**/api/screen", r => {
     const body = JSON.parse(r.request().postData() || "{}"), name = String(body.query || "Demo subject");
@@ -172,9 +176,14 @@ try {
     const [kind, ...restParts] = step.split(":"), rest = restParts.join(":");
     if (kind === "fill") { const [label, ...value] = rest.split("="); await page.getByLabel(label).first().fill(value.join("=")); }
     else if (kind === "check") await page.getByLabel(rest).first().check();
-    else if (kind === "click") await page.getByRole("button", { name: rest }).or(page.getByRole("link", { name: rest })).first().click();
+    // Disclosure toggles (<summary aria-label>) are not buttons, so labelled elements match too.
+    // "click:=Review" matches the name exactly; plain names match as a substring ("Review" also matches "Client reviews").
+    else if (kind === "click") { const exact = rest.startsWith("="), name = exact ? rest.slice(1) : rest; await page.getByRole("button", { name, exact }).or(page.getByRole("link", { name, exact })).or(page.getByLabel(name, { exact })).first().click(); }
+    else if (kind === "hover") await page.getByRole("button", { name: rest }).or(page.getByRole("link", { name: rest })).first().hover();
     else if (kind === "wait-for") await page.getByText(rest).first().waitFor({ timeout: 30_000 });
     else if (kind === "wait") await page.waitForTimeout(Number(rest));
+    else if (kind === "reload") await page.reload({ waitUntil: "load" });
+    else if (kind === "scroll") await page.evaluate(y => window.scrollTo(0, y), Number(rest));
     else if (kind === "shot") { mkdirSync(dirname(rest), { recursive: true }); if (opts.full) await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: rest, fullPage: opts.full }); console.log(`screenshot: ${rest}`); }
     else throw new Error(`unknown step "${step}"`);
     await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
