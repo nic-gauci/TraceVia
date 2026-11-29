@@ -25,7 +25,7 @@ test("server-renders the Tracevia product home page",async()=>{
   assert.match(html,/Sanctions screening[\s\S]*across EU, UN and Malta sources/);
   assert.match(html,/EXAMPLE RESULT/);
   assert.match(html,/Log in to run a screening/);
-  assert.match(html,/<section class="finalCta">[\s\S]*?href="\/register"/);
+  assert.match(html,/<section class="lp-final">[\s\S]*?href="\/register"/);
   assert.doesNotMatch(html,/name="password"|aria-label="Full legal name"/);
   assert.match(html,/Create your workspace/);
   assert.match(html,/25[\s\S]*complimentary credits/);
