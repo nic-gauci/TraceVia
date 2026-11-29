@@ -19,6 +19,7 @@ import { SCREENINGS_PER_PAGE, type AccountTab, type Compliance, type LedgerEntry
 import HistoryPanel from "./HistoryPanel";
 import SettingsTab from "./SettingsTab";
 import SourceStatusStrip from "./SourceStatusStrip";
+import "./account.css";
 
 
 export default function AccountPage(){

@@ -1,0 +1,28 @@
+/* Account screens (Overview, History, Billing, Settings): the same quiet treatment as the
+   workspace pages. Overrides older rules in globals.css. */
+
+/* One left edge with the workspace pages: no centred 1180px column inside the shell */
+html[data-theme] body .softwareContent :is(.accountPageTitle,.dashboardShell){max-width:none;margin-inline:0}
+
+/* Flat page, hairline panels, no drop shadows */
+html[data-theme] body main.dashboardPage{background-image:none!important}
+html[data-theme] body .dashboardPage :is(.dashboardPanel,.dashboardStats article){background-image:none!important;box-shadow:0 1px 2px rgba(30,30,28,.04)!important}
+html[data-theme="dark"] body .dashboardPage :is(.dashboardPanel,.dashboardStats article){box-shadow:none!important}
+html[data-theme] body .dashboardPage :is(.settingsForm button,.planGrid button,.workspacePrimary,.headerCta,.dashboardHero>a):is(*,:hover){box-shadow:none!important}
+
+/* History rows change border on hover, no lift */
+html[data-theme] body .dashboardPage :is(.historyRow,.purchaseRow):hover{transform:none;box-shadow:none!important}
+
+/* Field values read as values: inputs no longer inherit the label's weight */
+html[data-theme] body .dashboardPage :is(input,select,textarea){font-weight:400}
+
+/* Settings */
+.dashboardPage .settingsForm>a{justify-self:start;width:max-content;font-size:14px;font-weight:500;color:var(--ui-accent);text-decoration:underline;text-underline-offset:4px}
+.dashboardPage .teamPanel h3{margin:24px 0 8px;font-size:16px;line-height:24px;font-weight:600;color:var(--theme-text)}
+html[data-theme] body .dashboardPage .teamMemberActions :is(select,button){height:36px;padding-block:0;font-size:13px}
+/* "Review before deletion" sits beside "Retention & privacy rights" instead of leaving a hole */
+@media(min-width:900px){.dashboardPage .retentionPreview{grid-column:auto}}
+/* Status lines inside these panels match the panel text size */
+.dashboardPage :is(.retentionPreview,.teamPanel) p:not(.teamFootnote){font-size:14px;line-height:1.55}
+/* Dark mode: role badges were solid white pills */
+html[data-theme="dark"] body .dashboardPage .memberBadge{background:#3c3830!important;color:#e9e2d5!important}

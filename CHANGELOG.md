@@ -65,6 +65,36 @@ Client file
 - The empty-list divider and notices inside cards (such as on the Risk assessment tab) span
   the full card width.
 
+Workspace overview, client files and open tasks
+- The flat page and hairline cards from the client file now cover every workspace view: no
+  gradient wash, no heavy card shadows, and no drop shadow on "Open client onboarding" or
+  "+ New client".
+- Stage, risk and task pills are in sentence case ("In review", "Very high").
+- In dark mode, the "Approved" pill (solid white) and "In review" pill (bright cream) are toned
+  down.
+- Client names are at weight 600 instead of 750.
+- Mobile: the clients table is one card per client (name and "Open file", then type, stage and
+  "Review 10 Jan 2028") instead of a table cut off at the Stage column. Stat cards are short
+  rows, so the first clients show on the first screen.
+
+Client reviews
+- Space between each card's intro text and its table, and the "No expired documents found"
+  empty state lines up with the card instead of being indented.
+
+History, Billing and Settings (and the account overview, which shares their layout)
+- Same left edge as the workspace pages: the content is no longer a centred 1180px column, so
+  titles no longer jump sideways when you move between Clients and History.
+- Flat page, hairline panels, no drop shadows on buttons, and no lift on history rows.
+- Form fields show their values in regular weight (they had been bold).
+- Settings:
+  - "Change password" looks like a link.
+  - "Invite a colleague" and "Pending invitations" are styled as headings.
+  - The role picker and "Remove" share one size.
+  - "Review before deletion" sits beside "Retention & privacy rights" instead of leaving an
+    empty half-width gap.
+  - In dark mode, the "Owner" badge is no longer a solid white pill.
+- Styles live in `app/account/account.css`. Billing's own markup is unchanged.
+
 Tests: the homepage tests check the new class names (`lp-final`, `lp-industries`). 94 passing.
 
 ## 2026-11-28
