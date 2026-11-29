@@ -147,3 +147,39 @@ html[data-theme="dark"] .workspaceBadge.very_high{background:#f0a283;color:#2a16
 .riskEvidence p{margin:4px 0 0;font-size:14px}
 .riskEvidence a{color:var(--ws-accent);font-weight:750;text-decoration:underline;text-underline-offset:3px}
 .workspaceMessage p{margin:0}.workspaceMessage p+p{margin-top:6px}
+
+/* ---- Client file polish (2026-11-29). Scoped to the client file via :has(.clientTabs)
+   so the overview and client list keep their current look until they get the same pass. ---- */
+html[data-theme] body main.workspacePage:has(.clientTabs){background-image:none!important}
+html[data-theme] body .workspacePage:has(.clientTabs) .workspaceCard{background-image:none!important;box-shadow:0 1px 2px rgba(30,30,28,.04)!important}
+html[data-theme="dark"] body .workspacePage:has(.clientTabs) .workspaceCard{box-shadow:none!important}
+html[data-theme] body .workspacePage:has(.clientTabs) :is(.workspacePrimary,.workspaceForm button,.workspaceForm button:hover,.workspacePrimary:hover){box-shadow:none!important}
+
+/* Field values read as values, not headings: inputs no longer inherit the label's weight */
+html[data-theme] body .workspacePage :is(input,select,textarea){font-weight:400}
+
+/* Status line: stage, next review, then the version as quiet meta */
+.clientStatusBar{gap:8px 16px;margin-bottom:16px}
+.clientStatusBar .clientStatusMeta{color:var(--ws-muted);font-size:13px}
+.clientStatusBar .clientStatusMeta::before{content:"";display:inline-block;width:1px;height:12px;margin-right:16px;vertical-align:-1px;background:var(--ws-border)}
+
+/* Things that need attention: one line each, never run together */
+.clientAlerts{display:grid;margin:0 0 24px;padding:0;list-style:none;border:1px solid #e8c9b9;border-radius:12px;background:#fdf3ee;overflow:hidden}
+.clientAlerts li{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 16px;font-size:14px;line-height:20px;color:#8a3a1f}
+.clientAlerts li+li{border-top:1px solid #efd8cc}
+.clientAlerts li::before{content:"";flex:none;align-self:flex-start;width:8px;height:8px;margin-top:6px;border-radius:4px;background:#bd502c}
+.clientAlerts li>span{flex:1;min-width:0}
+.clientAlerts b{font-weight:600}
+.workspacePage .clientAlerts button{flex:none;padding:6px 12px;border-color:#e0b8a4;background:#fffaf7;color:#8a3a1f;font-size:13px;font-weight:500}
+.workspacePage .clientAlerts button:hover:not(:disabled){border-color:#bd502c;background:#fff}
+html[data-theme="dark"] .clientAlerts{border-color:#6e3f2c;background:#2f201a}
+html[data-theme="dark"] .clientAlerts li{color:#ffc3a8}
+html[data-theme="dark"] .clientAlerts li+li{border-color:#553223}
+html[data-theme="dark"] .clientAlerts li::before{background:#f0875f}
+html[data-theme="dark"] .workspacePage .clientAlerts button{border-color:#7a4733;background:#3a271f;color:#ffc3a8}
+@media(max-width:760px){.clientAlerts li{flex-wrap:wrap}.clientAlerts li>span{flex-basis:calc(100% - 20px)}.workspacePage .clientAlerts button{margin-left:20px}.clientStatusBar .clientStatusMeta{flex-basis:100%}.clientStatusBar .clientStatusMeta::before{content:none}}
+
+/* The empty-list rule runs the full width of the card */
+.workspacePage .clientListEmpty{max-width:none}
+/* Notices inside a card share its full width, whether they are a <p> or a <div> */
+.workspacePage .workspaceCard .workspaceMessage{max-width:none}

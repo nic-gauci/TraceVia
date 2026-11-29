@@ -107,7 +107,11 @@ export default function Workspace(){
       {notice&&<div className="workspaceMessage" role="status">{notice}</div>}
       {loading?<div className="workspaceEmpty" role="status">Loading workspace…</div>:client&&dossier?<>
         {client.stage==="archived"&&<div className="workspaceMessage" role="status">This client is archived. Their documents, screenings and audit history are kept. Choose Restore client to resume review.</div>}
-        <div className="clientStatusBar"><span className={`workspaceBadge ${client.stage}`}>{display(client.stage)}</span><span>Next review: <b>{date(client.next_review)}</b>{reviewLaterThanAssessed&&<span className="workspaceOverdue"> · Due by {date(assessedReviewDue)} under the latest risk assessment</span>}</span>{needsReassessment.length>0&&<span className="workspaceOverdue">Risk assessment needs updating after a screening review</span>}<span>Updated {date(client.updated_at)} · v{client.version}</span></div>
+        <div className="clientStatusBar"><span className={`workspaceBadge ${client.stage}`}>{display(client.stage)}</span><span>Next review: <b>{date(client.next_review)}</b></span><span className="clientStatusMeta">Updated {date(client.updated_at)} · v{client.version}</span></div>
+        {(reviewLaterThanAssessed||needsReassessment.length>0)&&<ul className="clientAlerts" aria-label="Needs attention">
+          {reviewLaterThanAssessed&&<li><span>Review due by <b>{date(assessedReviewDue)}</b> under the latest risk assessment, earlier than the next review date</span></li>}
+          {needsReassessment.length>0&&<li><span>Risk assessment needs updating after a screening review</span>{tab!=="risk"&&<button type="button" onClick={()=>navigate("clients",clientId,"risk")}>Open risk assessment</button>}</li>}
+        </ul>}
         {tab==="profile"&&client.stage!=="archived"&&<section className="workspaceCard clientNextStep">
           <div><h2>{dossier.links.length?"Continue this client’s review":"Start this client’s checks"}</h2>
           <p>{dossier.links.length?"Open the saved screenings, collect supporting documents and record your review when the evidence is ready.":"Check the client details below, then run a screening. The result will be linked to this file."}</p></div>

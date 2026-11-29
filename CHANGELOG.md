@@ -53,6 +53,18 @@ Screening result page (and the sample result, which shares its layout)
 - Fixed "1 web results to review".
 - Styles live in `app/result.css`.
 
+Client file
+- The two attention warnings ("review due by … under the latest risk assessment" and "risk
+  assessment needs updating") get their own box, one row each, instead of running into the
+  status line. An "Open risk assessment" button jumps to that tab and hides once you are on it.
+- The status line keeps stage, next review and "Updated … · v2" on one line.
+- Form fields show their values in regular weight instead of inheriting the label's bold.
+  This applies to every workspace form.
+- No drop shadows on "View screenings", "Save client details" or the cards, and no gradient
+  wash behind the page. These changes apply to the client file only.
+- The empty-list divider and notices inside cards (such as on the Risk assessment tab) span
+  the full card width.
+
 Tests: the homepage tests check the new class names (`lp-final`, `lp-industries`). 94 passing.
 
 ## 2026-11-28
