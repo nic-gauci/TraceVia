@@ -42,6 +42,17 @@ Sign-in screens
 - Reset screens: fixed the header, which `place-items:center` had squeezed into a strip in the
   middle of the page.
 
+Screening result page (and the sample result, which shares its layout)
+- Removed the glow rings and radial washes from the charcoal band and the page behind the
+  cards.
+- Source codes (EU, UN, MT) use the homepage's flat mark instead of per-source gradient tiles.
+- Cards use a hairline instead of drop shadows. The potential-match card loses its orange glow
+  but keeps its orange border and pill.
+- Source cards no longer lift on hover.
+- "Record Review Decision" and saved outcomes are in sentence case.
+- Fixed "1 web results to review".
+- Styles live in `app/result.css`.
+
 Tests: the homepage tests check the new class names (`lp-final`, `lp-industries`). 94 passing.
 
 ## 2026-11-28

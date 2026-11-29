@@ -5,6 +5,7 @@ import Link from "next/link";
 import AppHeader from "../AppHeader";
 import { sampleScreening } from "../lib/sample-screening";
 import { describeScreeningCoverage } from "../lib/screening-coverage.js";
+import "../result.css";
 
 // A fixed time zone keeps the server render and the browser render identical.
 const when = (value: string) => new Date(value).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Malta" });

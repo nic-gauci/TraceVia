@@ -18,6 +18,7 @@ import ResultReview from "./ResultReview";
 import ScreeningForm from "./ScreeningForm";
 import SourceCoverage from "./SourceCoverage";
 import { reviewValidationMessage, type ReviewDisposition, type Result, type SourceStatus, type WebSearch } from "./types";
+import "../result.css";
 
 const sourceHealthNames:Record<string,string>={
   euConsolidated:"EU consolidated list",
