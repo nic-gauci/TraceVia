@@ -1,0 +1,33 @@
+/* Valletta harbour photo behind the sign-in, sign-up and reset screens (see PhotoBackdrop.tsx). */
+.photoBackdrop{position:relative;isolation:isolate}
+.authScene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--brand-charcoal)}
+.authScene img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+/* A neutral charcoal veil: darker at the top for the header, calm behind the card */
+.authScene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,30,28,.6) 0,rgba(30,30,28,.24) 160px,rgba(30,30,28,.3) 55%,rgba(30,30,28,.6) 100%)}
+html[data-theme="dark"] .authScene::after{background:linear-gradient(180deg,rgba(23,23,21,.75) 0,rgba(23,23,21,.5) 160px,rgba(23,23,21,.62) 55%,rgba(23,23,21,.82) 100%)}
+html[data-theme] body main.photoBackdrop{background:var(--brand-charcoal)!important;background-image:none!important}
+html[data-theme] body .photoBackdrop :is(.authCard,.resetCard){box-shadow:0 24px 64px rgba(30,30,28,.28)}
+@media (max-width:700px){.authScene img{object-position:62% 40%}}
+
+/* Sign up: the story panel and the form side become see-through */
+html[data-theme] body .photoBackdrop .authStory{background:linear-gradient(90deg,rgba(30,30,28,.72),rgba(30,30,28,.4))!important}
+.photoBackdrop .authOrb{display:none}
+html[data-theme] body .photoBackdrop .authFormSide{background:none!important}
+
+/* Reset screens: full-width header, card centred below it */
+html[data-theme] body main.resetPage.photoBackdrop{display:block;place-items:normal;min-height:100svh;padding:0}
+.photoBackdrop .resetCard{width:min(calc(100% - 32px),480px);margin:64px auto}
+
+/* Header on a photo, shared with the homepage hero: no bar, light text */
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader{background:transparent!important;border-color:rgba(255,253,248,.14)!important;box-shadow:none!important}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader .brand{color:#fffdf8!important}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader .brandMark{background:#fffdf8!important;color:var(--brand-charcoal)!important;box-shadow:none}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader :is(.authPrompt,.desktopNav a){color:rgba(255,253,248,.8)!important}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader .desktopNav a:hover{color:#fffdf8!important}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader .headerLogin{color:#fffdf8!important}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader .headerLogin:hover{background:rgba(255,253,248,.12)!important}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader .themeToggle{color:rgba(255,253,248,.85)!important}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader .themeToggle:hover{background:rgba(255,253,248,.12)!important;color:#fffdf8!important}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader .menuButton{background:transparent!important;border-color:rgba(255,253,248,.3)!important}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader .menuButton span{background:#fffdf8}
+html[data-theme] body :is(.photoBackdrop,.lp) .appHeader :is(a,button):focus-visible{outline-color:#fffdf8}

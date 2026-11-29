@@ -9,6 +9,7 @@ import { useBrowserValue } from "./lib/use-browser-value";
 import AppHeader from "./AppHeader";
 import PasswordChecklist from "./PasswordChecklist";
 import PasswordVisibilityButton from "./PasswordVisibilityButton";
+import PhotoBackdrop from "./PhotoBackdrop";
 
 type AuthMode = "login" | "register";
 
@@ -80,7 +81,8 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
     finally{setLoading(false)}
   }
 
-  if(recovering)return <main className="resetPage">
+  if(recovering)return <main className="resetPage photoBackdrop">
+    <PhotoBackdrop/>
     <AppHeader variant="auth" authHref="/login" authLabel="Back to log in"/>
     <section className="resetCard">
       <h1 id="main-content" tabIndex={-1}>Reset your password</h1>
@@ -95,7 +97,8 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
     </section>
   </main>;
 
-  return <main className="authPage">
+  return <main className="authPage photoBackdrop">
+    <PhotoBackdrop/>
     <AppHeader variant="auth" authPrompt={registering?"Already have an account?":"New to Tracevia?"} authHref={registering?"/login":"/register"} authLabel={registering?"Log in":"Create account"}/>
     <section className={registering?"authLayout":"loginLayout"}>
       {registering&&<aside className="authStory">

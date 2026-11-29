@@ -61,10 +61,10 @@ test("the homepage server-renders pricing and points the closing call to action 
   assert.match(html, /Fixture bundle/);
   assert.match(html, /€129\.00/);
   assert.doesNotMatch(html, /complimentary credits per new workspace/);
-  assert.match(html, /<section class="finalCta"><h2>Ready to screen a client\?<\/h2><a href="\/register">Create your workspace/);
+  assert.match(html, /<section class="lp-final"><h2>Ready to screen a client\?<\/h2><a class="lp-button" href="\/register">Create your workspace/);
   assert.match(html, /Log in to run a screening/);
   assert.doesNotMatch(html, /class="heroProof"/);
-  assert.match(html, /class="industryGrid" role="region" aria-label="Industries" tabindex="0"/i);
+  assert.match(html, /class="lp-industries" role="region" aria-label="Industries" tabindex="0"/i);
   assert.match(html, /<link rel="canonical" href="https:\/\/clearcheck-malta\.nicgauci\.chatgpt\.site\/?"/);
 });
 

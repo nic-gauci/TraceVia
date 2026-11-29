@@ -147,3 +147,72 @@ html[data-theme="dark"] .workspaceBadge.very_high{background:#f0a283;color:#2a16
 .riskEvidence p{margin:4px 0 0;font-size:14px}
 .riskEvidence a{color:var(--ws-accent);font-weight:750;text-decoration:underline;text-underline-offset:3px}
 .workspaceMessage p{margin:0}.workspaceMessage p+p{margin-top:6px}
+
+/* ---- Workspace polish (2026-11-29): client file first, then the overview, client files and tasks views ---- */
+html[data-theme] body main.workspacePage{background-image:none!important}
+html[data-theme] body .workspacePage :is(.workspaceCard,.dashboardStats article){background-image:none!important;box-shadow:0 1px 2px rgba(30,30,28,.04)!important}
+html[data-theme="dark"] body .workspacePage :is(.workspaceCard,.dashboardStats article){box-shadow:none!important}
+html[data-theme] body .workspacePage :is(.workspacePrimary,.workspaceForm button,.workspaceForm button:hover,.workspacePrimary:hover){box-shadow:none!important}
+
+/* Field values read as values, not headings: inputs no longer inherit the label's weight */
+html[data-theme] body .workspacePage :is(input,select,textarea){font-weight:400}
+
+/* Status line: stage, next review, then the version as quiet meta */
+.clientStatusBar{gap:8px 16px;margin-bottom:16px}
+.clientStatusBar .clientStatusMeta{color:var(--ws-muted);font-size:13px}
+.clientStatusBar .clientStatusMeta::before{content:"";display:inline-block;width:1px;height:12px;margin-right:16px;vertical-align:-1px;background:var(--ws-border)}
+
+/* Things that need attention: one line each, never run together */
+.clientAlerts{display:grid;margin:0 0 24px;padding:0;list-style:none;border:1px solid #e8c9b9;border-radius:12px;background:#fdf3ee;overflow:hidden}
+.clientAlerts li{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 16px;font-size:14px;line-height:20px;color:#8a3a1f}
+.clientAlerts li+li{border-top:1px solid #efd8cc}
+.clientAlerts li::before{content:"";flex:none;align-self:flex-start;width:8px;height:8px;margin-top:6px;border-radius:4px;background:#bd502c}
+.clientAlerts li>span{flex:1;min-width:0}
+.clientAlerts b{font-weight:600}
+.workspacePage .clientAlerts button{flex:none;padding:6px 12px;border-color:#e0b8a4;background:#fffaf7;color:#8a3a1f;font-size:13px;font-weight:500}
+.workspacePage .clientAlerts button:hover:not(:disabled){border-color:#bd502c;background:#fff}
+html[data-theme="dark"] .clientAlerts{border-color:#6e3f2c;background:#2f201a}
+html[data-theme="dark"] .clientAlerts li{color:#ffc3a8}
+html[data-theme="dark"] .clientAlerts li+li{border-color:#553223}
+html[data-theme="dark"] .clientAlerts li::before{background:#f0875f}
+html[data-theme="dark"] .workspacePage .clientAlerts button{border-color:#7a4733;background:#3a271f;color:#ffc3a8}
+@media(max-width:760px){.clientAlerts li{flex-wrap:wrap}.clientAlerts li>span{flex-basis:calc(100% - 20px)}.workspacePage .clientAlerts button{margin-left:20px}.clientStatusBar .clientStatusMeta{flex-basis:100%}.clientStatusBar .clientStatusMeta::before{content:none}}
+
+/* The empty-list rule runs the full width of the card */
+.workspacePage .clientListEmpty{max-width:none}
+/* Notices inside a card share its full width, whether they are a <p> or a <div> */
+.workspacePage .workspaceCard .workspaceMessage{max-width:none}
+
+/* Stage, risk and task pills in sentence case: "In review", "Very high" */
+.workspacePage .workspaceBadge{text-transform:none}
+.workspacePage .workspaceBadge::first-letter{text-transform:uppercase}
+/* Dark mode: approved and low were solid white pills, the loudest thing on the page */
+html[data-theme="dark"] body .workspacePage .workspaceBadge:is(.approved,.low){background:#3c3830!important;color:#e9e2d5!important}
+
+/* Client names lead the row without outweighing the headings */
+.workspacePage td a,.workspacePage .clientName{font-weight:600}
+
+/* Mobile overview: compact stat rows, and the clients table as one card per client */
+@media(max-width:760px){
+  html[data-theme] body .workspacePage .workspaceStats{gap:8px}
+  html[data-theme] body .workspacePage .workspaceStats article{display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;min-height:0;padding:16px}
+  html[data-theme] body .workspacePage .workspaceStats article>strong{grid-row:1/3;margin:0;font-size:32px;line-height:1}
+  html[data-theme] body .workspacePage .workspaceStats article>small{grid-column:2}
+  html[data-theme] body .workspacePage .workspaceStats article>:is(button,a){grid-column:2;justify-self:start;margin-top:4px}
+  .workspacePage .clientTable,.workspacePage .clientTable tbody{display:block}
+  .workspacePage .clientTable thead{display:none}
+  .workspacePage .clientTable tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"name name name open" "type stage review review";gap:8px 12px;align-items:center;padding:16px 0;border-bottom:1px solid var(--ws-border)}
+  .workspacePage .clientTable td{display:block;min-width:0!important;max-width:none!important;padding:0;border:0;white-space:normal!important}
+  .workspacePage .clientTable td:nth-child(1){grid-area:name}
+  .workspacePage .clientTable td:nth-child(2){grid-area:type;font-size:13px;color:var(--ws-muted)}
+  .workspacePage .clientTable td:nth-child(3){grid-area:stage}
+  .workspacePage .clientTable td:nth-child(4){grid-area:review;justify-self:end;font-size:13px}
+  .workspacePage .clientTable td:nth-child(4)::before{content:"Review ";color:var(--ws-muted);font-weight:400}
+  .workspacePage .clientTable td:nth-child(5){grid-area:open;align-self:start}
+  .workspacePage .clientTable td:nth-child(5) button{padding:6px 12px;font-size:13px}
+}
+html[data-theme="dark"] body .workspacePage .workspaceBadge:is(.in_review,.medium){background:#46391f!important;color:#f1d79f!important}
+
+/* Client reviews: room between a card's intro and its table, empty states on the card's edge */
+.workspacePage .workspaceCard>p+.workspaceTableWrap{margin-top:16px}
+.workspacePage .workspaceCard .workspaceEmpty{padding-inline:0}
