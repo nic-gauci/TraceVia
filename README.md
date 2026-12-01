@@ -69,6 +69,9 @@ The app builds to a Cloudflare Worker described by `wrangler.jsonc`.
 4. **Deploy:** run `npm run deploy`. The first deploy prints a `…workers.dev` address.
 5. **Domain:** once the domain uses Cloudflare's nameservers, add it under **Workers → tracevia → Settings → Domains & Routes**, or uncomment `routes` in `wrangler.jsonc`.
 6. **Outside services:** add the new address to Supabase Auth (Site URL and redirect URLs, including `/check-email?confirm=1`, `/reset-password` and `/join`). Add a Stripe webhook endpoint for it, then save that endpoint's signing secret as `STRIPE_WEBHOOK_SECRET`.
+   - Endpoint: `https://<domain>/api/billing/webhook`. Send these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated` and `customer.subscription.deleted`.
+   - Credits come from `checkout.session.completed` when paid (one-time plans), `checkout.session.async_payment_succeeded` (delayed payment methods) and `invoice.paid` (each subscription month). The success page grants the same purchase under the same reference, so whichever arrives first wins and the other is a no-op. `tests/billing-events.test.mjs` covers each case.
+   - Subscription status and period end are stored but not shown anywhere yet. Events are applied in arrival order, so an older `customer.subscription.updated` arriving late can overwrite a newer status; read the subscription from Stripe before relying on that column.
 
 To keep the site private until launch, put it behind **Cloudflare Zero Trust → Access** and allow only invited email addresses.
 
