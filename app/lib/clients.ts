@@ -143,6 +143,35 @@ export function validateItem(value:Record<string,unknown>){
   if(kind==="relationship"){
     payload.relationship=textValue(value.relationship,"Relationship",100,true);
     if(value.ownership!==""&&value.ownership!==undefined){const n=Number(value.ownership);if(!Number.isFinite(n)||n<0||n>100)throw new Error("Ownership must be between 0 and 100%.");payload.ownership=n}
+    if(value.party_type!==undefined&&value.party_type!==""){if(!["person","business"].includes(String(value.party_type)))throw new Error("Choose whether the party is a person or a business.");payload.party_type=value.party_type}
   }
   return {kind,title:textValue(value.title,"Title",200,true),due_at:dateValue(value.due_at),assigned_to:value.assigned_to?uuid(value.assigned_to):null,payload};
+}
+
+/** Person or business for a relationship; entries saved before the type existed count as people unless they are related organisations. */
+export function relationshipPartyType(item:{payload:Record<string,unknown>}):"person"|"business"{
+  const saved=item.payload.party_type;
+  if(saved==="person"||saved==="business")return saved;
+  return item.payload.relationship==="Related organisation"?"business":"person";
+}
+
+/**
+ * Link from a client's relationship to a screening of that party (KYC: owners, directors and
+ * connected businesses are screened too). It carries the client's reference and a purpose such
+ * as "Beneficial owner of …", and deliberately no client id: the result goes to screening history,
+ * not into the client file, so it cannot stand in for the client's own latest screening.
+ */
+export function relatedPartyScreeningHref(client:{name:string;reference:string|null},item:{title:string;payload:Record<string,unknown>}){
+  const params=new URLSearchParams({party:item.title,partyType:relationshipPartyType(item),partyRole:String(item.payload.relationship||"Related party"),partyOf:client.name});
+  if(client.reference)params.set("reference",client.reference);
+  return `/screening?${params}`;
+}
+
+/** Reads relatedPartyScreeningHref's parameters back, capped to the screening form's limits. */
+export function relatedPartyFromSearch(params:URLSearchParams){
+  const text=(key:string,max:number)=>(params.get(key)||"").trim().slice(0,max);
+  const name=text("party",120);
+  if(!name)return null;
+  const role=text("partyRole",100),clientName=text("partyOf",200);
+  return {name,subjectType:params.get("partyType")==="business"?"business" as const:"person" as const,reference:text("reference",120),purpose:role&&clientName?`${role} of ${clientName}`.slice(0,500):"",clientName,role};
 }

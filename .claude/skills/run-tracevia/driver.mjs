@@ -113,6 +113,10 @@ const dossier = {
     { screening_id: "scr-9", screenings: { id: "scr-9", subject_name: clients[0].name, subject_type: "business", case_reference: "TRV-2609-3101", risk_state: "review", review_status: "false_positive", checked_at: day(70), match_count: 1, reviewed_at: day(69) } },
   ],
   items: [
+    { id: "r1", client_id: "cl-1", organisation_id: "org-1", kind: "relationship", title: "Joseph Camilleri", status: "open", due_at: null, assigned_to: null, created_at: day(6), created_by: user.id,
+      payload: { notes: "Founder and managing director.", relationship: "Beneficial owner", party_type: "person", ownership: 75 } },
+    { id: "r2", client_id: "cl-1", organisation_id: "org-1", kind: "relationship", title: "Grand Harbour Holdings Ltd", status: "open", due_at: null, assigned_to: null, created_at: day(6), created_by: user.id,
+      payload: { notes: "", relationship: "Shareholder", party_type: "business", ownership: 25 } },
     { id: "a2", client_id: "cl-1", organisation_id: "org-1", kind: "assessment", title: "Risk assessment", status: "complete", due_at: null, assigned_to: null, created_at: day(1), created_by: "user-2",
       payload: { notes: "Director confirmed as a foreign PEP. Source of wealth evidence obtained.", score: 30, scoreLevel: "low", level: "very_high", overrides: ["pep"], factorsAtMaximum: [], dueDiligence: "Enhanced due diligence and approval by an owner or admin", reviewIntervalMonths: 6, assessedOn: day(1).slice(0, 10), nextReviewDue: "2027-05-26", scores: [2, 1, 1, 2], weights: [25, 25, 25, 25], modelVersion: "tracevia-risk-model-v2", policyReference: "Demo CRA policy v3", screeningResultSeparate: true, screeningEvidence: { id: "scr-9", caseReference: "TRV-2609-3101", riskState: "review", reviewStatus: "false_positive", checkedAt: day(70), matchCount: 1 } } },
   ],
