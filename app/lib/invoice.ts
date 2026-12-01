@@ -1,5 +1,6 @@
 import { drawPdfBrandMark } from "./pdf-brand.js";
 import { jsPDF } from "jspdf";
+import { formatMoney } from "./money";
 import { applyPdfTheme, PDF_COLOURS } from "./pdf-theme.js";
 
 type PurchaseReceipt={
@@ -27,7 +28,7 @@ export function buildPurchaseReceipt(invoice:PurchaseReceipt){
   const muted=PDF_COLOURS.muted;
   const purchased=new Date(invoice.purchasedAt);
   const receiptId=invoice.reference?.replace(/^(checkout|invoice):/,"")||`CC-${purchased.getTime()}`;
-  const amount=invoice.amountCents===null?"Not recorded":`${invoice.currency.toUpperCase()} ${(invoice.amountCents/100).toFixed(2)}`;
+  const amount=invoice.amountCents===null?"Not recorded":formatMoney(invoice.amountCents,invoice.currency);
 
   pdf.setFillColor(...ink);
   pdf.rect(0,0,pageWidth,40,"F");

@@ -5,6 +5,24 @@ Earlier entries are reconstructed from the git history; some older commits only 
 one-line message, so those entries are as short as the message was. Add a new dated section
 whenever a change is committed.
 
+## 2026-12-01: One way of writing prices; a changed UN file can't pass as "no match"
+
+Prices and payments
+- New `app/lib/money.ts` (`formatMoney`) writes amounts one way everywhere: "€129.00" for
+  euros, including Stripe's lowercase "eur", and "USD 12.00" style for other currencies.
+- Used on the billing tab (plan prices and purchase history), the checkout success page, PDF
+  purchase receipts and the public plan prices. Plan cards previously rounded to whole euros.
+- Payment statuses in purchase history start with a capital letter ("Paid", not "paid").
+
+UN sanctions
+- The UN file normally holds about 730 individuals and 280 entities. If it parses to fewer
+  than 100 individuals or 20 entities, its format has probably changed: screening now marks the
+  UN source incomplete instead of reporting no match, and the health check reports the UN list
+  as unavailable. The minimums are in `UN_MIN_RECORDS` in `app/lib/un-sanctions.ts`.
+
+Housekeeping
+- Removed `ui improvements.xlsx` from the repository.
+
 ## 2026-11-29: Homepage photo scene and photo backgrounds on the sign-in screens
 
 Homepage
