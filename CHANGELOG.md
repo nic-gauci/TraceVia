@@ -5,6 +5,33 @@ Earlier entries are reconstructed from the git history; some older commits only 
 one-line message, so those entries are as short as the message was. Add a new dated section
 whenever a change is committed.
 
+## 2026-12-01: Two-workspace isolation tests; admins can no longer take over a workspace
+
+Security (new migration, not yet applied to the Supabase project)
+- `supabase/migrations/20261201120000_close_direct_membership_and_review_writes.sql`.
+- Signed-in users could write two tables directly through the Supabase API, skipping the server
+  functions that enforce the rules and write the audit trail. The app never used either path:
+  - `organisation_members`: an admin could add a second owner, demote the owner, promote
+    themselves or remove members, bypassing "only the owner can…" in `team_workspace_action`.
+  - `screenings`: a reviewer could change a screening's risk state, status or review notes
+    without the audited review function.
+- The migration drops those write policies and revokes the direct writes. Reads, and the direct
+  saves the account page makes (profile, workspace name, retention, privacy requests), are
+  unchanged. Apply it with the other migrations before launch.
+
+Tests
+- `tests/tenant-isolation-database.test.mjs` runs every migration in PGlite, seeds two
+  workspaces and checks, as signed-in users:
+  - every public table has row-level security;
+  - every table with an `organisation_id` column (found automatically, so new tables are
+    covered) shows no rows of the other workspace; outsiders and anonymous visitors see none;
+  - no inserts or renames into the other workspace;
+  - the two escalations above are refused, and the account page's own saves still work.
+- `tests/helpers/database.mjs` has a `fullDatabase()` helper that applies every migration, with a
+  stand-in for `pg_cron`.
+- Still to do for the launch gate: the same checks against the real Supabase project, and the
+  Supabase Security and Performance Advisors.
+
 ## 2026-12-01: A failed subscription payment no longer blocks the credits when it is later paid
 
 Fixed
