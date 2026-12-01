@@ -5,6 +5,17 @@ Earlier entries are reconstructed from the git history; some older commits only 
 one-line message, so those entries are as short as the message was. Add a new dated section
 whenever a change is committed.
 
+## 2026-12-01: Removed unused styles from the old homepage
+
+- `app/globals.css` lost 146 rules (159 KB → 147 KB) for 47 class names that no page uses since
+  the homepage redesign: the old hero, platform, coverage, industries, pricing and footer
+  sections, and some earlier account and checkout layouts.
+- Removed with a script that drops only selectors naming an unused class. `:is()` and `:where()`
+  groups were left as written, because removing an entry can lower a group's specificity and
+  change which rule wins; a first attempt that did this turned dashboard panels light in dark mode.
+- Checked with 32 screenshots before and after (16 pages and states, light and dark, desktop and
+  mobile, signed in and out): identical apart from the source-check time.
+
 ## 2026-12-01: Hosting and UN source notes
 
 - README: Cloudflare hosting needs the Workers Paid plan. The free plan's 10 ms CPU limit per
