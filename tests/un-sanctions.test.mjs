@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { screenUNConsolidatedXml } from "../app/lib/un-sanctions.ts";
+import { readFile } from "node:fs/promises";
+import { screenUNConsolidatedXml, unRecordCountValid } from "../app/lib/un-sanctions.ts";
 
 const fixture=`<?xml version="1.0"?>
 <CONSOLIDATED_LIST dateGenerated="2026-08-24T23:00:00.871Z">
@@ -25,4 +26,18 @@ test("UN screening retains identifiers and feed version",()=>{
   assert.equal(result.matches[0].dateOfBirth,"2000-11-05");
   assert.deepEqual(result.matches[0].nationalities,["Moldova"]);
   assert.deepEqual(result.matches[0].identificationNumbers,["AB123"]);
+});
+
+test("a UN file whose format changed is never treated as a clear result", async () => {
+  const renamed = `<?xml version="1.0"?><SANCTIONS_LIST dateGenerated="2026-11-28T00:00:00Z"><PERSONS><PERSON><NAME>Example Person</NAME></PERSON></PERSONS></SANCTIONS_LIST>`;
+  const read = screenUNConsolidatedXml(renamed, "Example Person", "person");
+  assert.equal(read.recordCount, 0);
+  assert.equal(unRecordCountValid(read.recordCount, "person"), false);
+  assert.equal(unRecordCountValid(99, "person"), false);
+  assert.equal(unRecordCountValid(733, "person"), true);
+  assert.equal(unRecordCountValid(19, "business"), false);
+  assert.equal(unRecordCountValid(275, "business"), true);
+  const [screen, health] = await Promise.all(["../app/api/screen/route.ts", "../app/api/health/route.ts"].map(p => readFile(new URL(p, import.meta.url), "utf8")));
+  assert.match(screen, /if\(!unRecordCountValid\(screened\.recordCount,subjectType\)\)throw new Error/);
+  assert.match(health, /unRecordCountValid\(people\.recordCount,"person"\)&&unRecordCountValid\(entities\.recordCount,"business"\)/);
 });

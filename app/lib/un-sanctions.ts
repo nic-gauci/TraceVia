@@ -20,6 +20,15 @@ function nestedValues(block:string,container:string,valueTag:string){
 
 function unique(values:Array<string|undefined>){return [...new Set(values.filter((value):value is string=>typeof value==="string").map(value=>value.trim()).filter(Boolean))]}
 
+/**
+ * The UN file normally holds about 730 individuals and 280 entities (November 2026). If it parses
+ * to far fewer, its format has probably changed, and an empty read must never pass as "no match".
+ */
+export const UN_MIN_RECORDS = { person: 100, business: 20 } as const;
+export function unRecordCountValid(count: number, subjectType: "person" | "business") {
+  return Number.isInteger(count) && count >= UN_MIN_RECORDS[subjectType];
+}
+
 export function screenUNConsolidatedXml(xml:string,query:string,subjectType:"person"|"business"){
   const kind=subjectType==="person"?"INDIVIDUAL":"ENTITY";
   const records=xml.match(new RegExp(`<${kind}>[\\s\\S]*?<\\/${kind}>`,"gi"))||[];

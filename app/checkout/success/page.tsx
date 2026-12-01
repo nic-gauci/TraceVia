@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppHeader from "../../AppHeader";
+import { formatMoney } from "../../lib/money";
 import { getSupabaseBrowserClient } from "../../lib/supabase";
 
 type Purchase={planName:string;credits:number;amount:number;currency:string};
@@ -57,7 +58,7 @@ export default function CheckoutSuccessPage(){
     <section className="checkoutSuccessShell">
       {!purchase&&!error&&<><span className="successIcon pending">…</span><span className="authKicker">CONFIRMING PAYMENT</span><h1 id="main-content" tabIndex={-1}>Finalising your purchase</h1><p>We are securely confirming the payment and adding your screening credits. This normally takes only a moment.</p></>}
       {error&&<><span className="successIcon error">!</span><span className="authKicker">CONFIRMATION NEEDS ATTENTION</span><h1 id="main-content" tabIndex={-1}>We could not confirm the purchase</h1><p>{error}{canRetry&&" You can safely retry confirmation."}</p><div className="successActions">{canRetry&&<button type="button" onClick={()=>window.location.reload()}>Try confirmation again</button>}<Link href="/account?tab=billing#purchase-history">View purchase history</Link></div></>}
-      {purchase&&<><span className="successIcon">✓</span><span className="authKicker">PAYMENT RECEIVED</span><h1 id="main-content" tabIndex={-1}>Purchase successful</h1><p>Your credits have been added exactly once and are ready to use.</p>{testMode&&<span className="testModeBadge">STRIPE TEST MODE · NO LIVE CHARGE</span>}<div className="purchaseReceipt"><span><small>PLAN</small><strong>{purchase.planName}</strong></span><span><small>AMOUNT</small><strong>{purchase.currency} {(purchase.amount/100).toFixed(2)}</strong></span><span><small>CREDITS</small><strong>+{purchase.credits}</strong></span><span><small>RECEIPT REFERENCE</small><strong>{reference}</strong></span></div><div className="successActions"><Link href="/screening">Start screening</Link><Link href="/account?tab=billing">Go to account</Link></div></>}
+      {purchase&&<><span className="successIcon">✓</span><span className="authKicker">PAYMENT RECEIVED</span><h1 id="main-content" tabIndex={-1}>Purchase successful</h1><p>Your credits have been added exactly once and are ready to use.</p>{testMode&&<span className="testModeBadge">STRIPE TEST MODE · NO LIVE CHARGE</span>}<div className="purchaseReceipt"><span><small>PLAN</small><strong>{purchase.planName}</strong></span><span><small>AMOUNT</small><strong>{formatMoney(purchase.amount,purchase.currency)}</strong></span><span><small>CREDITS</small><strong>+{purchase.credits}</strong></span><span><small>RECEIPT REFERENCE</small><strong>{reference}</strong></span></div><div className="successActions"><Link href="/screening">Start screening</Link><Link href="/account?tab=billing">Go to account</Link></div></>}
     </section>
   </main>;
 }

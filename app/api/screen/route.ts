@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import jsonpack from "jsonpack";
 import { getBearerToken, getSupabaseAdmin, getSupabaseForToken } from "../../lib/supabase-server";
 import { screenEUConsolidatedCsv } from "../../lib/eu-sanctions";
-import { screenUNConsolidatedXml } from "../../lib/un-sanctions";
+import { screenUNConsolidatedXml, unRecordCountValid } from "../../lib/un-sanctions";
 import { matchNames, normalizeName } from "../../lib/name-matching";
 import { logServerError } from "../../lib/server-log";
 import { EUOfficialJournalDataset, screenEUOfficialJournalDataset } from "../../lib/eu-official-journal";
@@ -99,6 +99,8 @@ async function screenUN(query:string,subjectType:"person"|"business"){
   if(unCache.text.length<100_000)throw new Error("UN consolidated list failed validation");
   const screened=screenUNConsolidatedXml(unCache.text,query,subjectType),generatedAt=screened.generatedAt?new Date(screened.generatedAt).getTime():NaN;
   if(!Number.isFinite(generatedAt)||now-generatedAt>UN_SOURCE_MAX_AGE_MS)throw new Error("UN consolidated list is older than 72 hours");
+  // A format change can parse to no records; that must make the check incomplete, not a clear result.
+  if(!unRecordCountValid(screened.recordCount,subjectType))throw new Error("UN consolidated list returned too few records; its format may have changed");
   const matches:Match[]=screened.matches.map(match=>({...match,source:"UN",sourceClass:"un",href:UN_PAGE}));
   return{matches,source:{key:"UN",name:"United Nations",status:"complete",count:matches.length,checkedAt:new Date().toISOString(),sourceUrl:UN_PAGE,lastUpdated:screened.generatedAt,version:screened.generatedAt||"live",licence:"United Nations public sanctions data",message:`Live UN consolidated list checked (${screened.recordCount} ${subjectType==="person"?"individuals":"entities"}).`} satisfies SourceResult}
 }

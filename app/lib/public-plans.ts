@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { formatMoney } from "./money";
 
 export type PublicPlan = { id: string; name: string; billing_mode: string; price_cents: number; credits: number | null; interval_name: string | null; description: string };
 
@@ -35,5 +36,5 @@ export async function loadPublicPlans(now = Date.now()): Promise<PublicPlan[]> {
 }
 
 export function formatPlanPrice(plan: Pick<PublicPlan, "price_cents">): string {
-  return `€${(plan.price_cents / 100).toFixed(2)}`;
+  return formatMoney(plan.price_cents);
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { logSourceCheckFailure } from "../../lib/server-log";
 import { getSupabaseAdmin } from "../../lib/supabase-server";
-import { screenUNConsolidatedXml } from "../../lib/un-sanctions";
+import { screenUNConsolidatedXml, unRecordCountValid } from "../../lib/un-sanctions";
 
 export const dynamic="force-dynamic";
 const UN_XML="https://scsanctions.un.org/resources/xml/en/consolidated.xml";
@@ -30,7 +30,7 @@ async function checkUN(checkedAt:string):Promise<HealthItem>{
     if(xml.length<100_000)throw new Error("Response failed size validation");
     const people=screenUNConsolidatedXml(xml,"health-check-no-match","person"),entities=screenUNConsolidatedXml(xml,"health-check-no-match","business");
     const generatedAt=people.generatedAt||entities.generatedAt||null,ageHours=generatedAt?(Date.now()-new Date(generatedAt).getTime())/3_600_000:null;
-    const healthy=Boolean(generatedAt)&&ageHours!==null&&Number.isFinite(ageHours)&&people.recordCount>0&&entities.recordCount>0,refreshAttention=healthy&&ageHours!>48;
+    const healthy=Boolean(generatedAt)&&ageHours!==null&&Number.isFinite(ageHours)&&unRecordCountValid(people.recordCount,"person")&&unRecordCountValid(entities.recordCount,"business"),refreshAttention=healthy&&ageHours!>48;
     return{status:healthy?(refreshAttention?"attention":"ready"):"unavailable",healthy,refreshAttention,lastUpdated:generatedAt,checkedAt,ageHours:ageHours===null?null:Math.round(ageHours*10)/10,rowCount:people.recordCount+entities.recordCount,message:healthy?(refreshAttention?`The latest publisher dataset validated (${people.recordCount+entities.recordCount} records), but the scheduled refresh confirmation is overdue.`:`Latest publisher dataset validated (${people.recordCount+entities.recordCount} records).`):"The UN list is missing or failed validation.",version:generatedAt};
   }catch(error){return{status:"unavailable",healthy:false,lastUpdated:null,checkedAt,ageHours:null,rowCount:0,message:error instanceof Error?error.message:"UN source check failed",timedOut:isTimeout(error)}}
 }
