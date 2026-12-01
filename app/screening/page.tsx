@@ -10,7 +10,7 @@ import { getSupabaseBrowserClient } from "../lib/supabase";
 import { downloadScreeningReport } from "../lib/report";
 import { useSourceHealth } from "../lib/use-source-health";
 import type { SavedScreening } from "../lib/screening";
-import type { Client } from "../lib/clients";
+import { relatedPartyFromSearch, type Client } from "../lib/clients";
 import type { AdverseMediaResult } from "../lib/adverse-media";
 import AdverseMediaPanel from "./AdverseMediaPanel";
 import OfficialFindings from "./OfficialFindings";
@@ -71,6 +71,7 @@ export default function ScreeningPage(){
   const [reviewNotice,setReviewNotice]=useState("");
   const [linkedClient,setLinkedClient]=useState<Client|null>(null);
   const [clientLinkNotice,setClientLinkNotice]=useState("");
+  const [relatedParty,setRelatedParty]=useState<{clientName:string;role:string}|null>(null);
 
   function openSaved(record:SavedScreening){
     const draft=savedReviewDraft(record);
@@ -100,6 +101,9 @@ export default function ScreeningPage(){
           if(!active)return;const client=payload.client as Client;setLinkedClient(client);setQuery(client.name);setSubjectType(client.subject_type);setCustomerReference(client.reference);setScreeningPurpose(client.details.purpose||"");setDateOfBirth(client.details.date_of_birth||"");setNationality(client.details.nationality||"");setCountry(client.country);setIdentificationNumber(client.details.registration_number||"");
         }catch(caught){if(active)setError(caught instanceof Error?caught.message:"Client could not be loaded.")}
       }
+      // A client's owner, director or connected business, opened from the client file.
+      const party=!requested&&!requestedClient?relatedPartyFromSearch(new URLSearchParams(window.location.search)):null;
+      if(data.user&&party){setQuery(party.name);setSubjectType(party.subjectType);setCustomerReference(party.reference);setScreeningPurpose(party.purpose);if(party.clientName&&party.role)setRelatedParty({clientName:party.clientName,role:party.role})}
       if(data.user&&requested){
         setLoading(true);setOpeningSaved(true);
         const {data:record,error:recordError}=await supabase.from("screenings").select("*").eq("id",requested).maybeSingle();
@@ -261,7 +265,7 @@ export default function ScreeningPage(){
     {sourceHealth==="degraded"&&<p className="searchError" role="status">
       {unavailableSources.length?`Unavailable: ${unavailableSources.join(", ")}. A screening may be incomplete.`:"Source status could not be verified. Check coverage before relying on the result."}
     </p>}
-    <ScreeningForm {...{subjectType,setSubjectType,query,setQuery,customerReference,setCustomerReference,screeningPurpose,setScreeningPurpose,dateOfBirth,setDateOfBirth,nationality,setNationality,identificationNumber,setIdentificationNumber,country,setCountry,linkedClient,loading,openingSaved,authReady,user,canReview,credits,error,sourceHealth,screen}}/>
+    <ScreeningForm {...{subjectType,setSubjectType,query,setQuery,customerReference,setCustomerReference,screeningPurpose,setScreeningPurpose,dateOfBirth,setDateOfBirth,nationality,setNationality,identificationNumber,setIdentificationNumber,country,setCountry,linkedClient,relatedParty,loading,openingSaved,authReady,user,canReview,credits,error,sourceHealth,screen}}/>
     </main>
   </WorkspaceShell>;
 
