@@ -59,6 +59,12 @@ Canonical links, `robots.txt` and `sitemap.xml` use `APP_URL` (`app/lib/site-url
 
 The app builds to a Cloudflare Worker described by `wrangler.jsonc`.
 
+**Use the Workers Paid plan ($5 a month).** The free plan allows 10 ms of CPU time per request.
+Reading the UN list alone takes 10–15 ms per screening (measured on 2026-12-01: 2.2 MB, 733
+individuals and 275 entities), before the EU list is parsed. Over the limit, the Worker fails with
+error 1102. The paid plan allows 30 s by default. Waiting on network requests does not count.
+See Cloudflare's [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
+
 1. **Once:** create a Cloudflare account and run `npx wrangler login`.
 2. **Public values:** the build includes `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from your environment or `.env.local`. Make sure they are the production Supabase project's values before deploying. Every other setting is read when the site runs.
 3. **Runtime settings, once:** add each with `npx wrangler secret put NAME`. Secrets are encrypted and kept across deploys.

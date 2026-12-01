@@ -5,6 +5,14 @@ Earlier entries are reconstructed from the git history; some older commits only 
 one-line message, so those entries are as short as the message was. Add a new dated section
 whenever a change is committed.
 
+## 2026-12-01: Hosting and UN source notes
+
+- README: Cloudflare hosting needs the Workers Paid plan. The free plan's 10 ms CPU limit per
+  request is less than the 10–15 ms it takes to read the UN list for one screening.
+- Checked the UN consolidated list on 2026-12-01: same schema (`sc-sanctions.xsd`), 733
+  individuals and 275 entities, generated that day. No announced format change was found. The
+  record-count guard added earlier today catches one if it happens.
+
 ## 2026-12-01: Two-workspace isolation tests; admins can no longer take over a workspace
 
 Security (new migration, not yet applied to the Supabase project)
