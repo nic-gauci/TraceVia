@@ -5,6 +5,31 @@ Earlier entries are reconstructed from the git history; some older commits only 
 one-line message, so those entries are as short as the message was. Add a new dated section
 whenever a change is committed.
 
+## 2026-12-01: Presented as an AML screening and KYC workspace
+
+The public site described Tracevia as sanctions screening only, although the client workspace
+already handles KYC. The wording now covers both, without claiming PEP data or identity checks.
+
+Homepage
+- Headline "AML screening and KYC in one workspace". The intro names the KYC file: onboarding
+  details, owners, documents, risk assessment and next review date.
+- The facts row shows "KYC client files" in place of "Source-by-source status", which stays in
+  the Platform cards.
+- New "KYC client files" section (`#kyc`) after Platform, with six cards: onboarding templates,
+  ownership, documents with expiry dates, risk assessment, four-eyes approval and review dates.
+  "KYC" added to the header navigation, desktop and mobile.
+- Industries: "AML screening and KYC for teams with AML obligations". The note now says Tracevia
+  has no PEP data or identity-document verification, and that PEP status found elsewhere can be
+  recorded in the risk assessment (it used to say there was no AML risk assessment, which is no
+  longer true).
+
+Elsewhere
+- Page title and share text: "Tracevia — AML Screening & KYC". The share image reads "AML
+  screening · KYC client files · Human review" (`public/og-tracevia.svg`, rendered to PNG with
+  Chrome; ImageMagick draws its gradient wrongly).
+- Sign-up and log-in panels: "A clearer way to manage AML and KYC", and "KYC client files" in
+  place of "Documented reviews". Log-in and sign-up descriptions and the README updated to match.
+
 ## 2026-12-01: One way of writing prices; a changed UN file can't pass as "no match"
 
 Prices and payments

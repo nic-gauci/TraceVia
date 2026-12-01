@@ -1,6 +1,6 @@
 # Tracevia
 
-Tracevia is a private-beta AML and sanctions screening workspace for Malta and the EU. It records official-source coverage, potential matches, human-review evidence, credits, payments and audit reports for an organisation.
+Tracevia is a private-beta AML screening and KYC workspace for Malta and the EU. It screens people and businesses against official sanctions and court-order sources, and keeps each client's KYC file: onboarding details, owners, documents, risk assessment, approval and review dates. It also records source coverage, potential matches, human-review evidence, credits, payments and audit reports for an organisation.
 
 ## Local development
 

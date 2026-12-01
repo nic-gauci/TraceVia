@@ -8,12 +8,12 @@ import { siteUrl } from "./lib/site-url";
 export function generateMetadata(): Metadata {
   return {
     metadataBase: new URL(siteUrl()),
-    title: "Tracevia — Sanctions & Public-Record Screening",
-    description: "Screen people and businesses across EU and UN sanctions, Maltese court orders and focused web intelligence.",
+    title: "Tracevia — AML Screening & KYC",
+    description: "AML screening and KYC client files. Screen people and businesses against EU and UN sanctions and Maltese court orders, then record onboarding, documents, risk assessment and review decisions.",
     openGraph: {
-      title: "Tracevia — Sanctions & Public-Record Screening",
-      description: "One search across official sanctions, Maltese court orders and focused web intelligence.",
-      images: [{ url: "/og-tracevia.png", width: 1200, height: 630, alt: "Tracevia sanctions and public-record screening platform" }],
+      title: "Tracevia — AML Screening & KYC",
+      description: "Sanctions and court-order screening with KYC client files, risk assessments and review dates in one workspace.",
+      images: [{ url: "/og-tracevia.png", width: 1200, height: 630, alt: "Tracevia AML screening and KYC platform" }],
     },
     twitter: { card: "summary_large_image", images: ["/og-tracevia.png"] },
   };
