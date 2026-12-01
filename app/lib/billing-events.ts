@@ -30,8 +30,14 @@ export async function normalizeStripeEvent(event:StripeEvent,readSubscription:(i
   return{organisationId:metadata.organisation_id,planId:metadata.plan_id,priceId:metadata.price_id,customerId:object.customer,subscriptionId:event.type.startsWith("customer.subscription.")?object.id:subscriptionId,status,currentPeriodEnd,grantCredits:oneTimePaid||recurringPaid,amountPaidCents:event.type.startsWith("invoice.")?object.amount_paid:object.amount_total,currency:object.currency?.toUpperCase()};
 }
 
+/**
+ * The database keeps one row per reference, so only an event that grants credits may use the
+ * invoice or checkout reference (the success page's confirmation uses the same one). If a failed
+ * or informational event claimed `invoice:<id>`, the later invoice.paid for that invoice would be
+ * dropped as a duplicate and the customer would pay without receiving credits.
+ */
 export function stripeProcessingReference(event:StripeEvent,data:BillingData){
-  if(event.type.startsWith("invoice."))return `invoice:${event.data.object.id}`;
+  if(data.grantCredits&&event.type.startsWith("invoice."))return `invoice:${event.data.object.id}`;
   if(data.grantCredits&&event.type.startsWith("checkout.session."))return `checkout:${event.data.object.id}`;
   return `event:${event.id}`;
 }

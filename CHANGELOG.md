@@ -5,6 +5,29 @@ Earlier entries are reconstructed from the git history; some older commits only 
 one-line message, so those entries are as short as the message was. Add a new dated section
 whenever a change is committed.
 
+## 2026-12-01: A failed subscription payment no longer blocks the credits when it is later paid
+
+Fixed
+- Every Stripe invoice event used the reference `invoice:<id>`, and the database keeps only the
+  first event per reference. When a monthly payment failed (`invoice.payment_failed`) and Stripe's
+  retry later collected it (`invoice.paid`), the paid event was dropped as a duplicate: the
+  customer paid and received no credits. `invoice.payment_succeeded` arriving before
+  `invoice.paid` did the same. Only an event that grants credits now uses the invoice reference
+  (`app/lib/billing-events.ts`), as checkout events already did.
+
+Tests
+- New `tests/billing-events.test.mjs` covers the payment cases in the launch gate: one-time card
+  payment, duplicate delivery, cancelled or expired checkout, delayed payments that succeed or
+  fail, subscription start, monthly renewals, a failed renewal later collected, other invoice
+  events, older invoice payloads, cancellation, and the webhook signature check (tampered body,
+  wrong secret, replays older than five minutes).
+- These check the decisions in code. A run against Stripe test mode with the Stripe CLI is still
+  needed for the launch gate, as is webhook failure alerting.
+
+Docs
+- README lists the webhook endpoint and the eight events it must receive, which event grants
+  credits, and that subscription status can be overwritten by events that arrive out of order.
+
 ## 2026-12-01: Presented as an AML screening and KYC workspace
 
 The public site described Tracevia as sanctions screening only, although the client workspace
