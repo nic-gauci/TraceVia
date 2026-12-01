@@ -21,8 +21,8 @@ test("server-renders the Tracevia product home page",async()=>{
   assert.match(response.headers.get("content-type")??"",/^text\/html\b/i);
   assert.equal(response.headers.get("cache-control"),"private, no-store");
   const html=await response.text();
-  assert.match(html,/<title>Tracevia — Sanctions &amp; Public-Record Screening<\/title>/i);
-  assert.match(html,/Sanctions screening[\s\S]*across EU, UN and Malta sources/);
+  assert.match(html,/<title>Tracevia — AML Screening &amp; KYC<\/title>/i);
+  assert.match(html,/AML screening and KYC[\s\S]*in one workspace/);
   assert.match(html,/EXAMPLE RESULT/);
   assert.match(html,/Log in to run a screening/);
   assert.match(html,/<section class="lp-final">[\s\S]*?href="\/register"/);

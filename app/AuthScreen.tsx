@@ -105,15 +105,15 @@ export default function AuthScreen({mode}:{mode:AuthMode}){
         <div className="authOrb authOrbOne"/><div className="authOrb authOrbTwo"/>
         <div className="authStoryInner">
           <span className="authEyebrow"><i/> TRACEVIA WORKSPACE</span>
-          <h2>{registering?<>A clearer way to manage <em>sanctions screening.</em></>:<>Welcome back to your <em>compliance workspace.</em></>}</h2>
-          <p>{registering?"Create your workspace to run checks, keep an audit trail and save your screening history.":"Log in to continue screening people and businesses across official risk sources."}</p>
+          <h2>{registering?<>A clearer way to manage <em>AML and KYC.</em></>:<>Welcome back to your <em>compliance workspace.</em></>}</h2>
+          <p>{registering?"Create your workspace to screen clients, keep their KYC files and record every review decision.":"Log in to screen people and businesses and keep their KYC files up to date."}</p>
           <div className="authAssurance">
             <div><b>01</b><span><strong>Evidence-linked results</strong><small>Source links to help you review matches</small></span></div>
-            <div><b>02</b><span><strong>Documented reviews</strong><small>Timestamped reports ready to retain</small></span></div>
+            <div><b>02</b><span><strong>KYC client files</strong><small>Onboarding, documents, risk and review dates</small></span></div>
             <div><b>03</b><span><strong>Built for Malta &amp; the EU</strong><small>Focused coverage for obliged entities</small></span></div>
           </div>
         </div>
-        <p className="authLegal">Independent screening workspace · Human review required</p>
+        <p className="authLegal">AML screening and KYC workspace · Human review required</p>
       </aside>}
       <div className="authFormSide">
         <div className="authCard">
