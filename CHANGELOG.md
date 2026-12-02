@@ -26,7 +26,8 @@ whenever a change is committed.
 
 ## 2026-12-01: Two-workspace isolation tests; admins can no longer take over a workspace
 
-Security (new migration, not yet applied to the Supabase project)
+Security (new migration, applied to the Supabase project on 2026-12-02 by pasting it into the SQL
+Editor, so it is not recorded in Supabase's migration history)
 - `supabase/migrations/20261201120000_close_direct_membership_and_review_writes.sql`.
 - Signed-in users could write two tables directly through the Supabase API, skipping the server
   functions that enforce the rules and write the audit trail. The app never used either path:
@@ -36,7 +37,7 @@ Security (new migration, not yet applied to the Supabase project)
     without the audited review function.
 - The migration drops those write policies and revokes the direct writes. Reads, and the direct
   saves the account page makes (profile, workspace name, retention, privacy requests), are
-  unchanged. Apply it with the other migrations before launch.
+  unchanged.
 
 Tests
 - `tests/tenant-isolation-database.test.mjs` runs every migration in PGlite, seeds two
