@@ -157,21 +157,43 @@ export function relationshipPartyType(item:{payload:Record<string,unknown>}):"pe
 
 /**
  * Link from a client's relationship to a screening of that party (KYC: owners, directors and
- * connected businesses are screened too). It carries the client's reference and a purpose such
- * as "Beneficial owner of …", and deliberately no client id: the result goes to screening history,
- * not into the client file, so it cannot stand in for the client's own latest screening.
+ * connected businesses are screened too). The result is linked to the client file under that
+ * relationship; the reference and purpose come from the client loaded on the screening page.
  */
-export function relatedPartyScreeningHref(client:{name:string;reference:string|null},item:{title:string;payload:Record<string,unknown>}){
-  const params=new URLSearchParams({party:item.title,partyType:relationshipPartyType(item),partyRole:String(item.payload.relationship||"Related party"),partyOf:client.name});
-  if(client.reference)params.set("reference",client.reference);
+export function relatedPartyScreeningHref(client:{id:string},item:{id:string;title:string;payload:Record<string,unknown>}){
+  const params=new URLSearchParams({client:client.id,partyItem:item.id,party:item.title,partyType:relationshipPartyType(item),partyRole:String(item.payload.relationship||"Related party")});
   return `/screening?${params}`;
 }
 
-/** Reads relatedPartyScreeningHref's parameters back, capped to the screening form's limits. */
+/** Reads relatedPartyScreeningHref's parameters back, capped to the screening form's limits. The server checks the relationship. */
 export function relatedPartyFromSearch(params:URLSearchParams){
   const text=(key:string,max:number)=>(params.get(key)||"").trim().slice(0,max);
-  const name=text("party",120);
-  if(!name)return null;
-  const role=text("partyRole",100),clientName=text("partyOf",200);
-  return {name,subjectType:params.get("partyType")==="business"?"business" as const:"person" as const,reference:text("reference",120),purpose:role&&clientName?`${role} of ${clientName}`.slice(0,500):"",clientName,role};
+  const name=text("party",120),itemId=text("partyItem",36);
+  if(!name||!itemId)return null;
+  return {itemId,name,subjectType:params.get("partyType")==="business"?"business" as const:"person" as const,role:text("partyRole",100)||"Related party"};
+}
+
+/** A screening linked to a client file; party_item_id names the relationship it is for, null for the client. */
+export type ClientScreeningLink<T> = {screening_id:string;party_item_id?:string|null;screenings:T|null};
+
+/** The client's own screenings, without those of its connected parties. */
+export function ownScreenings<T>(links:ClientScreeningLink<T>[]):T[]{
+  return links.filter(link=>!link.party_item_id).map(link=>link.screenings).filter((screening):screening is T=>Boolean(screening));
+}
+
+const unresolvedFindings=["confirmed_match","escalated","more_information_required"];
+export type PartyScreeningState="not_screened"|"incomplete"|"needs_review"|"finding"|"resolved";
+export const partyScreeningLabels:Record<PartyScreeningState,string>={not_screened:"Not screened",incomplete:"Screening incomplete",needs_review:"Screening needs review",finding:"Finding to resolve",resolved:"Screened and reviewed"};
+
+/**
+ * Where each connected party's screening stands, by the rules approval enforces in the database:
+ * any unresolved finding counts first, then the latest screening must be complete and resolved.
+ */
+export function partyScreeningState<T extends {id:string;risk_state:string;review_status?:string|null;checked_at:string}>(itemId:string,links:ClientScreeningLink<T>[]):{state:PartyScreeningState;latest:T|null}{
+  const screenings=links.filter(link=>link.party_item_id===itemId).map(link=>link.screenings).filter((screening):screening is T=>Boolean(screening));
+  const latest=latestScreening(screenings);
+  if(screenings.some(screening=>unresolvedFindings.includes(screening.review_status||"")))return {state:"finding",latest};
+  if(!latest)return {state:"not_screened",latest};
+  if(latest.risk_state==="incomplete")return {state:"incomplete",latest};
+  return {state:["false_positive","closed_no_match"].includes(latest.review_status||"")?"resolved":"needs_review",latest};
 }

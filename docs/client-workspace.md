@@ -12,7 +12,8 @@ This is Tracevia's initial client-lifecycle workspace, not KYCP feature parity o
 - Evidence: private PDF/JPEG/PNG uploads up to 5 MB, signature/MIME checks, checksums, expiry dates and audited attachment downloads. No authenticity verification or malware scanning is claimed.
 - Internal document requests, assigned tasks and notes. Requests do not send email or create a public customer portal.
 - Risk assessments: recorded scores, configurable weights, rationale, policy reference and model version. The beta model uses four factors, scores 0–5 and weights totalling 100%; low <35, medium 35–69, high >=70. This is not an approved regulatory methodology. Screening findings remain separate.
-- Lifecycle decisions: owner/admin approval requires supporting evidence, resolved latest screening, no open tasks/requests, a risk assessment by a different user and a future review date. Outstanding confirmed/escalated/more-information findings also block approval.
+- Lifecycle decisions: owner/admin approval requires supporting evidence, the client's own latest screening complete and resolved, the latest screening of every recorded relationship (owner, director, shareholder, representative, related organisation) complete and resolved, no open tasks/requests, a risk assessment by a different user and a future review date. Outstanding confirmed/escalated/more-information findings on any linked screening also block approval.
+- Connected-party screenings: **Screen** on a relationship opens a prefilled screening that is linked to the client file under that relationship (`client_screenings.party_item_id`). The server checks the relationship belongs to the client and the subject type matches.
 - Relevant client changes reopen approved files for review. A linked screening's risk or disposition changing also reopens the client and records an audit event.
 - Audit trail, optimistic locking, organisation-scoped reads and server-authorised atomic mutations.
 

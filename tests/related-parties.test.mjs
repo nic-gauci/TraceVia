@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { relatedPartyFromSearch, relatedPartyScreeningHref, relationshipPartyType, validateItem } from "../app/lib/clients.ts";
+import { ownScreenings, partyScreeningState, relatedPartyFromSearch, relatedPartyScreeningHref, relationshipPartyType, validateItem } from "../app/lib/clients.ts";
 
 // KYC: a client's beneficial owners, directors and other connected parties are screened too.
 // A relationship on the client file opens a screening prefilled with that party, not the client.
@@ -21,24 +21,37 @@ test("relationships saved before the type existed are read as businesses only wh
   assert.equal(relationshipPartyType(item("Shareholder", "business")), "business");
 });
 
-test("the screening link carries the party, its role and the client's reference, and reads back the same", () => {
-  const client = { id: "cl-1", name: "Valletta Marine Supplies Ltd", reference: "VMS-001" };
-  const owner = { kind: "relationship", title: "Maria Borg & Co", payload: { relationship: "Beneficial owner", party_type: "person", ownership: 60 } };
-  const href = relatedPartyScreeningHref(client, owner);
+test("the screening link carries the client, the relationship and the party, and reads back the same", () => {
+  const owner = { id: "11111111-1111-4111-8111-111111111111", kind: "relationship", title: "Maria Borg & Co", payload: { relationship: "Beneficial owner", party_type: "person", ownership: 60 } };
+  const href = relatedPartyScreeningHref({ id: "cl-1" }, owner);
+  const params = new URLSearchParams(href.split("?")[1]);
   assert.ok(href.startsWith("/screening?"));
-  assert.ok(!new URLSearchParams(href.split("?")[1]).has("client"), "a party screening must not link to the client file");
-  const party = relatedPartyFromSearch(new URLSearchParams(href.split("?")[1]));
-  assert.deepEqual(party, { name: "Maria Borg & Co", subjectType: "person", reference: "VMS-001", purpose: "Beneficial owner of Valletta Marine Supplies Ltd", clientName: "Valletta Marine Supplies Ltd", role: "Beneficial owner" });
+  assert.equal(params.get("client"), "cl-1", "the result is linked to the client file");
+  assert.deepEqual(relatedPartyFromSearch(params), { itemId: owner.id, name: "Maria Borg & Co", subjectType: "person", role: "Beneficial owner" });
 });
 
 test("hand-edited or partial links are ignored or cleaned", () => {
   assert.equal(relatedPartyFromSearch(new URLSearchParams("")), null);
-  assert.equal(relatedPartyFromSearch(new URLSearchParams("party=%20")), null);
-  const odd = relatedPartyFromSearch(new URLSearchParams(`party=${"x".repeat(300)}&partyType=robot&reference=${"r".repeat(200)}`));
+  assert.equal(relatedPartyFromSearch(new URLSearchParams("party=%20&partyItem=x")), null);
+  assert.equal(relatedPartyFromSearch(new URLSearchParams("party=Someone")), null, "no relationship, no party screening");
+  const odd = relatedPartyFromSearch(new URLSearchParams(`party=${"x".repeat(300)}&partyItem=${"i".repeat(80)}&partyType=robot`));
   assert.equal(odd.subjectType, "person");
   assert.equal(odd.name.length, 120, "names are capped at the screening limit");
-  assert.equal(odd.reference.length, 120);
-  assert.equal(odd.purpose, "");
+  assert.equal(odd.itemId.length, 36);
+  assert.equal(odd.role, "Related party");
+});
+
+test("each connected party's screening state follows the approval rules", () => {
+  const s = (id, checked_at, risk_state, review_status) => ({ screening_id: id, party_item_id: "owner", screenings: { id, checked_at, risk_state, review_status } });
+  const client = { screening_id: "c", party_item_id: null, screenings: { id: "c", checked_at: "2026-12-02", risk_state: "review", review_status: "unreviewed" } };
+  assert.equal(partyScreeningState("owner", [client]).state, "not_screened");
+  assert.equal(partyScreeningState("owner", [client, s("a", "2026-12-01", "review", "unreviewed")]).state, "needs_review");
+  assert.equal(partyScreeningState("owner", [s("a", "2026-12-01", "incomplete", "unreviewed")]).state, "incomplete");
+  assert.equal(partyScreeningState("owner", [s("a", "2026-12-01", "review", "unreviewed"), s("b", "2026-12-02", "clear", "closed_no_match")]).state, "resolved");
+  const later = partyScreeningState("owner", [s("a", "2026-12-01", "review", "confirmed_match"), s("b", "2026-12-02", "clear", "closed_no_match")]);
+  assert.equal(later.state, "finding", "an unresolved finding is not hidden by a later clean screening");
+  assert.equal(later.latest.id, "b");
+  assert.deepEqual(ownScreenings([client, s("a", "2026-12-01", "review", "unreviewed")]).map(x => x.id), ["c"]);
 });
 
 test("the client file offers Screen on each relationship and the screening page reads the link", async () => {

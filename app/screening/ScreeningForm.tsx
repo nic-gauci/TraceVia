@@ -9,7 +9,7 @@ type Props={
   customerReference:string;setCustomerReference:Setter<string>;screeningPurpose:string;setScreeningPurpose:Setter<string>;
   dateOfBirth:string;setDateOfBirth:Setter<string>;nationality:string;setNationality:Setter<string>;
   identificationNumber:string;setIdentificationNumber:Setter<string>;country:string;setCountry:Setter<string>;
-  linkedClient:Client|null;relatedParty?:{clientName:string;role:string}|null;loading:boolean;openingSaved:boolean;authReady:boolean;user:User|null;canReview:boolean;credits:number|null;error:string;
+  linkedClient:Client|null;relatedParty?:{role:string;itemId:string}|null;loading:boolean;openingSaved:boolean;authReady:boolean;user:User|null;canReview:boolean;credits:number|null;error:string;
   sourceHealth:SourceAvailability;screen:(event:FormEvent)=>Promise<void>;
 };
 
@@ -19,8 +19,7 @@ export default function ScreeningForm({subjectType,setSubjectType,query,setQuery
       <div className="screenCardHead"><div><h2>Screen a person or business</h2></div><span className={`liveBadge ${sourceHealth}`}><i/> {sourceHealth==="checking"?"Checking sources":sourceHealth==="available"?"Official sources available":sourceHealth==="attention"?"Refresh check due":"Source issue detected"}</span></div>
       <div className="typeTabs" role="tablist" aria-label="Subject type"><button type="button" role="tab" aria-selected={subjectType==="person"} className={subjectType==="person"?"active":""} onClick={()=>setSubjectType("person")}><span aria-hidden="true">●</span> Person</button><button type="button" role="tab" aria-selected={subjectType==="business"} className={subjectType==="business"?"active":""} onClick={()=>setSubjectType("business")}><span aria-hidden="true">◆</span> Business</button></div>
       <form className="kycSearch" onSubmit={screen}>
-        {linkedClient&&<p className="nameOnlyWarning">Screening for client: <a href={`/workspace?client=${linkedClient.id}`}>{linkedClient.name} ↗</a></p>}
-        {relatedParty&&<p className="nameOnlyWarning">{relatedParty.role} of {relatedParty.clientName}. The result is saved to screening history under the client&rsquo;s reference. It is not added to the client file.</p>}
+        {linkedClient&&<p className="nameOnlyWarning">{relatedParty?<>{relatedParty.role} of <a href={`/workspace?client=${linkedClient.id}&tab=profile`}>{linkedClient.name} ↗</a>. The result is added to the client file.</>:<>Screening for client: <a href={`/workspace?client=${linkedClient.id}`}>{linkedClient.name} ↗</a></>}</p>}
         <label>{subjectType==="person"?"Full legal name":"Registered business name"}<div><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} aria-label={subjectType==="person"?"Full legal name":"Registered business name"} placeholder={subjectType==="person"?"e.g. Alina Juc":"e.g. Example Holdings Ltd"}/></div></label>
         <details className="caseDetails" open={linkedClient||relatedParty?true:undefined}><summary className="disclosureControl">
           <span className="caseDisclosureIcon" aria-hidden="true"/>

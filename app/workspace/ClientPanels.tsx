@@ -1,7 +1,7 @@
 "use client";
 import { type FormEvent, useState } from "react";
 import Link from "next/link";
-import { calculateRisk, relationshipPartyType, riskFactors, riskLevelLabels, riskOverrides, reviewIntervalLabel, type RiskLevel } from "../lib/clients";
+import { calculateRisk, ownScreenings, partyScreeningLabels, partyScreeningState, relationshipPartyType, riskFactors, riskLevelLabels, riskOverrides, reviewIntervalLabel, type RiskLevel } from "../lib/clients";
 import type { Client, ClientItem, ClientTemplate } from "../lib/clients";
 import { clientTabLabels, date, display, today, type Dossier } from "./shared";
 
@@ -23,7 +23,8 @@ export function ApprovalChecklist({dossier,canApprove,open}:{dossier:Dossier;can
   const {client,items,documents,links,userId}=dossier;
   const currentDate=today();
   const linkedScreenings=links.map(link=>link.screenings).filter(Boolean);
-  const latest=[...linkedScreenings].sort((left,right)=>right.checked_at.localeCompare(left.checked_at))[0];
+  const latest=[...ownScreenings(links)].sort((left,right)=>right.checked_at.localeCompare(left.checked_at))[0];
+  const parties=items.filter(item=>item.kind==="relationship");
   const assessment=items.find(item=>item.kind==="assessment");
   const checks=[
     {label:"Country and relationship purpose",done:Boolean(client.country&&client.details.purpose),tab:"profile"},
@@ -32,7 +33,8 @@ export function ApprovalChecklist({dossier,canApprove,open}:{dossier:Dossier;can
     {label:"Current supporting document",done:documents.some(document=>!document.expires_at||document.expires_at>=currentDate),tab:"documents"},
     {label:"All tasks complete",done:!items.some(item=>item.kind==="task"&&item.status==="open"),tab:"tasks"},
     {label:"All internal requests complete",done:!items.some(item=>item.kind==="request"&&item.status==="open"),tab:"documents"},
-    {label:"Latest screening complete and reviewed",done:Boolean(latest&&latest.risk_state!=="incomplete"&&["false_positive","closed_no_match"].includes(latest.review_status)),tab:"screenings"},
+    {label:"Client’s latest screening complete and reviewed",done:Boolean(latest&&latest.risk_state!=="incomplete"&&["false_positive","closed_no_match"].includes(latest.review_status)),tab:"screenings"},
+    {label:parties.length?`Connected people and businesses screened and reviewed (${parties.filter(party=>partyScreeningState(party.id,links).state==="resolved").length} of ${parties.length})`:"Connected people and businesses screened and reviewed (none recorded)",done:parties.every(party=>partyScreeningState(party.id,links).state==="resolved"),tab:"profile"},
     {label:"No linked screenings with unresolved findings",done:!linkedScreenings.some(screening=>["confirmed_match","escalated","more_information_required"].includes(screening.review_status)),tab:"screenings"},
     {label:"Risk assessment recorded",done:Boolean(assessment),tab:"risk"},
     {label:"Approver is an owner or admin other than the assessor",done:Boolean(canApprove&&assessment&&assessment.created_by!==userId),tab:"risk"},
@@ -60,7 +62,17 @@ export function ClientForm({client,disabled,onSave,onboarding=false,templates=[]
     <button className="workspacePrimary">{client?"Save client details":"Create client"}</button>
   </fieldset></form></section>;
 }
-export function ItemList({items,onStatus,busy=false,emptyText="No records added yet.",screenHref}:{items:ClientItem[];onStatus?:(item:ClientItem)=>Promise<boolean>;busy?:boolean;emptyText?:string;screenHref?:(item:ClientItem)=>string}){return items.length?<div className="clientItems">{items.map(item=><article key={item.id}><div><h3>{item.title.startsWith("Lifecycle decision: ")?`Client decision: ${display(item.title.slice(20))}`:item.title}</h3>{["task","request"].includes(item.kind)&&<span className="workspaceBadge">{item.status}</span>}</div><p>{String(item.payload.notes||"")}</p>{item.kind==="relationship"&&<p>{String(item.payload.relationship)} · {relationshipPartyType(item)==="business"?"Business":"Person"}{item.payload.ownership!==undefined?` · ${item.payload.ownership}% ownership`:""}</p>}<small>Recorded {date(item.created_at)}{item.due_at?` · Due ${date(item.due_at)}`:""}</small>{onStatus&&<button disabled={busy} onClick={()=>onStatus(item)}>{item.status==="open"?"Mark complete":"Reopen"}</button>}{screenHref&&item.kind==="relationship"&&<Link className="clientItemAction" href={screenHref(item)} aria-label={`Screen ${item.title}`}>Screen</Link>}</article>)}</div>:<p className="clientListEmpty">{emptyText}</p>}
+const partyBadge={not_screened:"in_review",incomplete:"in_review",needs_review:"in_review",finding:"rejected",resolved:"approved"} as const;
+/** A connected party's screening status, a link to its latest report, and the Screen action. */
+function PartyScreening({item,href,status}:{item:ClientItem;href?:string;status?:ReturnType<typeof partyScreeningState>}){
+  const again=status&&status.state!=="not_screened";
+  return <div className="partyScreening">
+    {status&&<span className={`workspaceBadge ${partyBadge[status.state]}`}>{partyScreeningLabels[status.state]}</span>}
+    {status?.latest&&<Link href={`/screening?screening=${status.latest.id}`}>Latest report · {date(status.latest.checked_at)}</Link>}
+    {href&&<Link className="clientItemAction" href={href} aria-label={`${again?"Screen again":"Screen"} ${item.title}`}>{again?"Screen again":"Screen"}</Link>}
+  </div>;
+}
+export function ItemList({items,onStatus,busy=false,emptyText="No records added yet.",screenHref,partyStatus}:{items:ClientItem[];onStatus?:(item:ClientItem)=>Promise<boolean>;busy?:boolean;emptyText?:string;screenHref?:(item:ClientItem)=>string;partyStatus?:(item:ClientItem)=>ReturnType<typeof partyScreeningState>}){return items.length?<div className="clientItems">{items.map(item=><article key={item.id}><div><h3>{item.title.startsWith("Lifecycle decision: ")?`Client decision: ${display(item.title.slice(20))}`:item.title}</h3>{["task","request"].includes(item.kind)&&<span className="workspaceBadge">{item.status}</span>}</div><p>{String(item.payload.notes||"")}</p>{item.kind==="relationship"&&<p>{String(item.payload.relationship)} · {relationshipPartyType(item)==="business"?"Business":"Person"}{item.payload.ownership!==undefined?` · ${item.payload.ownership}% ownership`:""}</p>}<small>Recorded {date(item.created_at)}{item.due_at?` · Due ${date(item.due_at)}`:""}</small>{onStatus&&<button disabled={busy} onClick={()=>onStatus(item)}>{item.status==="open"?"Mark complete":"Reopen"}</button>}{item.kind==="relationship"&&(screenHref||partyStatus)&&<PartyScreening item={item} href={screenHref?.(item)} status={partyStatus?.(item)}/>}</article>)}</div>:<p className="clientListEmpty">{emptyText}</p>}
 export function ActivityForm({kind,busy,members,save}:{kind:string;busy:boolean;members:{user_id:string;display_name:string}[];save:(data:unknown)=>Promise<boolean>}){
   return <form className="workspaceForm" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;if(await save({...Object.fromEntries(new FormData(form)),kind}))form.reset()}}><fieldset disabled={busy}><legend>{kind==="relationship"?"Add a relationship":`Add ${kind==="request"?"an internal request":`a ${kind}`}`}</legend><label className="full">{kind==="relationship"?"Person or business name":"Title"}<input name="title" maxLength={200} required/></label>{kind==="relationship"&&<><label>Type<select name="party_type"><option value="person">Person</option><option value="business">Business</option></select></label><label>Relationship<select name="relationship"><option>Beneficial owner</option><option>Director</option><option>Shareholder</option><option>Authorised representative</option><option>Related organisation</option></select></label><label>Ownership percentage · optional<input name="ownership" type="number" min="0" max="100" step="0.01"/></label></>}{["task","request"].includes(kind)&&<><label>Assign to<select name="assigned_to"><option value="">Unassigned</option>{members.map(m=><option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}</select></label><label>Due date<input type="date" name="due_at"/></label></>}<label className="full">Notes<textarea name="notes" rows={3} maxLength={4000}/></label><button disabled={busy}>{kind==="request"?"Create internal request":kind==="task"?"Add task":kind==="note"?"Save note":"Add relationship"}</button></fieldset></form>
 }

@@ -5,6 +5,34 @@ Earlier entries are reconstructed from the git history; some older commits only 
 one-line message, so those entries are as short as the message was. Add a new dated section
 whenever a change is committed.
 
+## 2026-12-02: Owner and director screenings belong in the client file
+
+KYC
+- **Screen** on a connected person or business now links the result into the client file under
+  that relationship (it previously went only to screening history).
+- Approval needs the latest screening of every recorded relationship to be complete and resolved
+  (false positive or no match), as well as the client's own. Unresolved findings on any linked
+  screening still block approval, even when a later screening of the same party is clean.
+- Owner screenings never count as the client's own: the client's latest-screening requirement,
+  the screening recorded with a risk assessment, and the "screening on file" all use only the
+  client's screenings.
+- Client details: each relationship shows its screening status (Not screened, Screening needs
+  review, Screening incomplete, Finding to resolve, Screened and reviewed), a link to its latest
+  report, and **Screen** or **Screen again**.
+- Screenings tab: a "For" column says whether each screening is for this client or for a
+  beneficial owner, director and so on.
+- Review & decision checklist: "Client’s latest screening complete and reviewed", plus
+  "Connected people and businesses screened and reviewed (1 of 2)".
+- Clients approved before this keep their stage; the new rule applies at their next approval.
+
+Database (new migration; paste into the Supabase SQL Editor)
+- `supabase/migrations/20261202120000_client_party_screenings.sql`: adds
+  `client_screenings.party_item_id`, checks party links (relationship on this client, matching
+  person or business type), and extends the approval guard. A client's type can still not change
+  once its own screenings are linked; party screenings no longer block that.
+- `tests/party-screenings-database.test.mjs` runs it in PGlite. Five of its six tests fail without
+  the migration.
+
 ## 2026-12-01: Removed unused styles from the old homepage
 
 - `app/globals.css` lost 146 rules (159 KB → 147 KB) for 47 class names that no page uses since

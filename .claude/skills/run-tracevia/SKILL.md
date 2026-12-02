@@ -71,7 +71,7 @@ With `--signed-in`, the browser answers every request to the Supabase URL from `
 `/api/team`, `/api/client-templates`, `/api/retention`, `/api/reviews`, `/api/screen` and
 `/api/screen/adverse-media` with fictional data: workspace "Demo Compliance Ltd", 5 screenings
 (`scr-0`…`scr-4`), clients `cl-1`…`cl-3`. `cl-1` has a PEP assessment, a confirmed-match
-screening and two relationships with Screen buttons (a beneficial owner and a business shareholder). Running a screening returns `scr-new` and no credit is used. The server never sees
+screening and two relationships: a beneficial owner with a reviewed screening linked (`scr-p1`) and a business shareholder not yet screened. Running a screening returns `scr-new` and no credit is used. The server never sees
 these requests. Server-side routes called with that token still fail for real, so test server
 logic with curl or direct invocation instead.
 

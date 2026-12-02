@@ -71,7 +71,7 @@ export default function ScreeningPage(){
   const [reviewNotice,setReviewNotice]=useState("");
   const [linkedClient,setLinkedClient]=useState<Client|null>(null);
   const [clientLinkNotice,setClientLinkNotice]=useState("");
-  const [relatedParty,setRelatedParty]=useState<{clientName:string;role:string}|null>(null);
+  const [relatedParty,setRelatedParty]=useState<{role:string;itemId:string}|null>(null);
 
   function openSaved(record:SavedScreening){
     const draft=savedReviewDraft(record);
@@ -98,12 +98,13 @@ export default function ScreeningPage(){
           const {data:{session}}=await supabase.auth.getSession();
           const response=await fetch(`/api/clients?client=${encodeURIComponent(requestedClient)}`,{headers:{Authorization:`Bearer ${session?.access_token||""}`}});
           const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Client could not be loaded.");
-          if(!active)return;const client=payload.client as Client;setLinkedClient(client);setQuery(client.name);setSubjectType(client.subject_type);setCustomerReference(client.reference);setScreeningPurpose(client.details.purpose||"");setDateOfBirth(client.details.date_of_birth||"");setNationality(client.details.nationality||"");setCountry(client.country);setIdentificationNumber(client.details.registration_number||"");
+          if(!active)return;const client=payload.client as Client;setLinkedClient(client);
+          // A client's owner, director or connected business, opened from the client file: prefill the party, not the client.
+          const party=relatedPartyFromSearch(new URLSearchParams(window.location.search));
+          if(party){setQuery(party.name);setSubjectType(party.subjectType);setCustomerReference(client.reference);setScreeningPurpose(`${party.role} of ${client.name}`.slice(0,500));setRelatedParty({role:party.role,itemId:party.itemId})}
+          else{setQuery(client.name);setSubjectType(client.subject_type);setCustomerReference(client.reference);setScreeningPurpose(client.details.purpose||"");setDateOfBirth(client.details.date_of_birth||"");setNationality(client.details.nationality||"");setCountry(client.country);setIdentificationNumber(client.details.registration_number||"")}
         }catch(caught){if(active)setError(caught instanceof Error?caught.message:"Client could not be loaded.")}
       }
-      // A client's owner, director or connected business, opened from the client file.
-      const party=!requested&&!requestedClient?relatedPartyFromSearch(new URLSearchParams(window.location.search)):null;
-      if(data.user&&party){setQuery(party.name);setSubjectType(party.subjectType);setCustomerReference(party.reference);setScreeningPurpose(party.purpose);if(party.clientName&&party.role)setRelatedParty({clientName:party.clientName,role:party.role})}
       if(data.user&&requested){
         setLoading(true);setOpeningSaved(true);
         const {data:record,error:recordError}=await supabase.from("screenings").select("*").eq("id",requested).maybeSingle();
@@ -164,8 +165,8 @@ export default function ScreeningPage(){
       setClientLinkNotice("");setReviewNotes("");setReviewIdentifiers("");setReviewStatus("under_review");setReviewDueAt("");setReviewNotice("");
       if(linkedClient){
         try{
-          const linked=await fetch("/api/clients",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({action:"link",clientId:linkedClient.id,version:linkedClient.version,data:{screening_id:data.screeningId}})});
-          if(!linked.ok)throw new Error("Link failed");setClientLinkNotice("Screening saved and linked to the client file.");
+          const linked=await fetch("/api/clients",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({action:"link",clientId:linkedClient.id,version:linkedClient.version,data:{screening_id:data.screeningId,...(relatedParty?{party_item_id:relatedParty.itemId}:{})}})});
+          if(!linked.ok)throw new Error("Link failed");setClientLinkNotice(relatedParty?`Screening saved and added to the client file (${relatedParty.role}).`:"Screening saved and linked to the client file.");
         }catch{setClientLinkNotice("Screening saved successfully, but could not be linked. Open the client file and attach it from Screening history.")}
       }
       setScreeningId(data.screeningId);setCurrentRecord(record);setReportError("");setScreened(clean);setScreenedType(subjectType);setResults(nextResults);setSources(nextSources);setWebSearches(nextWebSearches);setWebExpanded(false);setCheckedAt(stamp);setCaseRef(data.caseReference);setSearched(true);
@@ -196,7 +197,7 @@ export default function ScreeningPage(){
     setReviewOpen(false);
     setCurrentRecord(null);
     setReviewStatus("under_review");setReviewNotes("");setReviewIdentifiers("");setReviewDueAt("");setReviewNotice("");
-    setLinkedClient(null);
+    setLinkedClient(null);setRelatedParty(null);
     setClientLinkNotice("");
     window.history.replaceState({},"","/screening");
     window.scrollTo({top:0,behavior:"smooth"});

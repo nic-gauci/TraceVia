@@ -109,6 +109,7 @@ const snapshot = { clients, total: clients.length, page: 0, due: [clients[1]], e
 const dossier = {
   client: clients[0], documents: [], events: [], available: [], role, userId: user.id,
   links: [
+    { screening_id: "scr-p1", party_item_id: "r1", screenings: { id: "scr-p1", subject_name: "Joseph Camilleri", subject_type: "person", case_reference: "TRV-2611-4811", risk_state: "review", review_status: "false_positive", checked_at: day(2), match_count: 1, reviewed_at: day(1) } },
     { screening_id: "scr-1", screenings: { id: "scr-1", subject_name: clients[0].name, subject_type: "business", case_reference: "TRV-2611-4803", risk_state: "review", review_status: "confirmed_match", checked_at: day(3), match_count: 1, reviewed_at: day(0) } },
     { screening_id: "scr-9", screenings: { id: "scr-9", subject_name: clients[0].name, subject_type: "business", case_reference: "TRV-2609-3101", risk_state: "review", review_status: "false_positive", checked_at: day(70), match_count: 1, reviewed_at: day(69) } },
   ],
