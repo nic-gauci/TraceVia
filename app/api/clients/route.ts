@@ -25,7 +25,7 @@ export async function GET(request:Request){try{
     db.from("clients").select("*").eq("organisation_id",org).eq("id",clientId).maybeSingle(),
     db.from("client_items").select("*").eq("organisation_id",org).eq("client_id",clientId).order("created_at",{ascending:false}).limit(500),
     db.from("client_documents").select("id,client_id,name,category,expires_at,size,created_at").eq("organisation_id",org).eq("client_id",clientId).order("created_at",{ascending:false}).limit(500),
-    db.from("client_screenings").select("screening_id,screenings(id,subject_name,subject_type,case_reference,risk_state,match_count,review_status,checked_at,reviewed_at)").eq("organisation_id",org).eq("client_id",clientId).limit(500),
+    db.from("client_screenings").select("screening_id,party_item_id,screenings(id,subject_name,subject_type,case_reference,risk_state,match_count,review_status,checked_at,reviewed_at)").eq("organisation_id",org).eq("client_id",clientId).limit(500),
     db.from("audit_events").select("id,event_type,actor_user_id,created_at,metadata").eq("organisation_id",org).eq("entity_type","client").eq("entity_id",clientId).order("created_at",{ascending:false}).limit(100),
     db.from("screenings").select("id,subject_name,subject_type,case_reference,checked_at").eq("organisation_id",org).order("checked_at",{ascending:false}).limit(100),
   ]);
@@ -48,7 +48,7 @@ export async function POST(request:Request){try{
     if(action==="create"||action==="update")data=validateClient(input);
     else if(action==="item")data=validateItem(input);
     else if(action==="item_status"){if(!["open","complete"].includes(String(input.status)))throw new Error("Invalid task status.");data={item_id:uuid(input.item_id),status:input.status}}
-    else if(action==="link")data={screening_id:uuid(input.screening_id)};
+    else if(action==="link")data={screening_id:uuid(input.screening_id),...(input.party_item_id?{party_item_id:uuid(input.party_item_id)}:{})};
     else if(action==="stage"){if(!clientStages.includes(input.stage as typeof clientStages[number]))throw new Error("Invalid stage.");const notes=textValue(input.notes,"Decision notes",4000,true);if(notes.length<20)throw new Error("Explain the decision in at least 20 characters.");data={stage:input.stage,notes}}
     else throw new Error("Invalid action.");
     if(action!=="create")uuid(body.clientId);
@@ -62,7 +62,7 @@ export async function POST(request:Request){try{
   }
   if(action==="item"&&(data as {kind?:unknown}).kind==="assessment"){
     // Record which screening was on file. It is looked up here, not taken from the browser.
-    const {data:linked,error:linkError}=await context.db.from("client_screenings").select("screenings(id,case_reference,risk_state,review_status,checked_at,match_count,reviewed_at)").eq("organisation_id",context.org).eq("client_id",String(body.clientId)).limit(500);
+    const {data:linked,error:linkError}=await context.db.from("client_screenings").select("screenings(id,case_reference,risk_state,review_status,checked_at,match_count,reviewed_at)").eq("organisation_id",context.org).eq("client_id",String(body.clientId)).is("party_item_id",null).limit(500);
     if(linkError)throw linkError;
     const screenings=(linked||[]).map(row=>(row as unknown as {screenings:LinkedScreening|null}).screenings).filter((screening):screening is LinkedScreening=>Boolean(screening));
     (data as {payload:Record<string,unknown>}).payload.screeningEvidence=screeningEvidence(latestScreening(screenings));
