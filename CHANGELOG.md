@@ -25,7 +25,8 @@ KYC
   "Connected people and businesses screened and reviewed (1 of 2)".
 - Clients approved before this keep their stage; the new rule applies at their next approval.
 
-Database (new migration; paste into the Supabase SQL Editor)
+Database (new migration, applied to the Supabase project on 2026-12-02 through the SQL Editor, so
+not in Supabase's migration history)
 - `supabase/migrations/20261202120000_client_party_screenings.sql`: adds
   `client_screenings.party_item_id`, checks party links (relationship on this client, matching
   person or business type), and extends the approval guard. A client's type can still not change
