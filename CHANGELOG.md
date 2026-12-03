@@ -5,6 +5,11 @@ Earlier entries are reconstructed from the git history; some older commits only 
 one-line message, so those entries are as short as the message was. Add a new dated section
 whenever a change is committed.
 
+## 2026-12-03: Launch video output kept out of Git
+
+- `.gitignore` excludes `brag-output*/`, where the /brag launch video, poster, plan and share copy
+  are written (about 210 MB with the frames used to build it).
+
 ## 2026-12-02: Owner and director screenings belong in the client file
 
 KYC
