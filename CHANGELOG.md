@@ -5,6 +5,12 @@ Earlier entries are reconstructed from the git history; some older commits only 
 one-line message, so those entries are as short as the message was. Add a new dated section
 whenever a change is committed.
 
+## 2026-12-04: Phone-sized captures from the run-tracevia driver
+
+- `.claude/skills/run-tracevia/driver.mjs` takes `--scale` (device pixel ratio), so
+  `--size 540x960 --scale 2` gives a sharp 1080×1920 capture of the mobile layout. Used for the
+  vertical /brag video.
+
 ## 2026-12-03: Launch video output kept out of Git
 
 - `.gitignore` excludes `brag-output*/`, where the /brag launch video, poster, plan and share copy
