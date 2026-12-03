@@ -49,3 +49,6 @@ next-env.d.ts
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Launch videos made with /brag (large, regenerated on demand)
+/brag-output*/
