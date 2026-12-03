@@ -55,6 +55,7 @@ Exit code 0 means loaded, steps done and expected text visible. 1 means a step f
 | `--role owner\|admin\|reviewer\|member` | Role for `--signed-in` (default `owner`) |
 | `--theme light\|dark` | Sets `tracevia-theme` before load (default `light`) |
 | `--size 1440x900` / `--full` | Viewport / full-page capture |
+| `--scale 2` | Device pixel ratio: `--size 540x960 --scale 2` gives a sharp 1080×1920 phone capture |
 | `--out file.png` | Screenshot path |
 | `--expect "text"` | Fail unless the text is visible at the end |
 | `--step fill:<label>=<value>` | Fill the input with that accessible label (substring) |

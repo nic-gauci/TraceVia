@@ -13,13 +13,13 @@ import { homedir, tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 
 const usage = `usage: driver.mjs <path> [--signed-in] [--role owner|admin|reviewer|member] [--theme light|dark]
-                 [--size 1440x900] [--full] [--out file.png] [--base http://localhost:3210]
+                 [--size 1440x900] [--scale 2] [--full] [--out file.png] [--base http://localhost:3210]
                  [--step fill:<label>=<value> | check:<label> | click:<text> | hover:<text> | wait-for:<text> | wait:<ms> | reload | scroll:<y> | shot:<file>]...
                  [--expect <text>]`;
 
 // ---------- arguments ----------
 const args = process.argv.slice(2);
-const opts = { steps: [], signedIn: false, role: "owner", theme: "light", size: "1440x900", full: false, base: process.env.TRACEVIA_URL || "http://localhost:3210" };
+const opts = { steps: [], signedIn: false, role: "owner", theme: "light", size: "1440x900", scale: 1, full: false, base: process.env.TRACEVIA_URL || "http://localhost:3210" };
 let path;
 for (let i = 0; i < args.length; i++) {
   const a = args[i], next = () => { const v = args[++i]; if (v === undefined) { console.error(`${a} needs a value\n${usage}`); process.exit(2); } return v; };
@@ -28,6 +28,7 @@ for (let i = 0; i < args.length; i++) {
   else if (a === "--role") opts.role = next();
   else if (a === "--theme") opts.theme = next();
   else if (a === "--size") opts.size = next();
+  else if (a === "--scale") opts.scale = Number(next());
   else if (a === "--out") opts.out = next();
   else if (a === "--base") opts.base = next();
   else if (a === "--step") opts.steps.push(next());
@@ -126,7 +127,7 @@ const health = { status: "ok", service: "tracevia", time: new Date().toISOString
 
 // ---------- run ----------
 const browser = await chromium.launch({ executablePath, args: process.platform === "linux" ? ["--no-sandbox"] : [] });
-const page = await browser.newPage({ viewport: { width, height }, colorScheme: opts.theme });
+const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: opts.scale, colorScheme: opts.theme });
 const consoleErrors = [], pageErrors = [];
 page.on("console", m => { if (m.type() === "error") consoleErrors.push(m.text()); });
 page.on("pageerror", e => pageErrors.push(e.message));
